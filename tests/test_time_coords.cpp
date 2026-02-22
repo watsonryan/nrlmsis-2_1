@@ -92,3 +92,65 @@ TEST(Coordinates, EciEcefPositionVelocityRoundTrip) {
   EXPECT_LT(rel_err(msis21::coords::norm(r_eci_back), msis21::coords::norm(r_eci)), 1e-15);
 }
 
+TEST(Coordinates, GcrfItrfMatrixOrthogonality) {
+  const msis21::time::UtcDateTime utc{2026, 2, 22, 12, 30, 0.0};
+  const double jd_utc = msis21::time::calendar_to_jd_utc(utc);
+  const double jd_tt = msis21::time::jd_tt_from_utc(utc);
+  const msis21::coords::CelestialIntermediatePole cip{
+      0.1 * msis21::coords::kArcsecToRad,
+      -0.2 * msis21::coords::kArcsecToRad,
+      -0.015 * msis21::coords::kArcsecToRad};
+  const msis21::coords::EarthOrientation eop{
+      0.08 * msis21::coords::kArcsecToRad,
+      0.21 * msis21::coords::kArcsecToRad,
+      0.1543,
+      0.0008,
+      0.010 * msis21::coords::kArcsecToRad,
+      -0.009 * msis21::coords::kArcsecToRad};
+
+  const msis21::coords::Mat3 u = msis21::coords::gcrf_to_itrf_matrix(jd_utc, jd_tt, cip, eop);
+  const msis21::coords::Mat3 ut = msis21::coords::mat_transpose(u);
+  const msis21::coords::Mat3 uut = msis21::coords::mat_mul(u, ut);
+  EXPECT_NEAR(uut(0, 0), 1.0, 1e-14);
+  EXPECT_NEAR(uut(1, 1), 1.0, 1e-14);
+  EXPECT_NEAR(uut(2, 2), 1.0, 1e-14);
+  EXPECT_NEAR(uut(0, 1), 0.0, 1e-14);
+  EXPECT_NEAR(uut(0, 2), 0.0, 1e-14);
+  EXPECT_NEAR(uut(1, 2), 0.0, 1e-14);
+}
+
+TEST(Coordinates, GcrfItrfPositionVelocityRoundTrip) {
+  const msis21::time::UtcDateTime utc{2025, 7, 1, 0, 0, 0.0};
+  const double jd_utc = msis21::time::calendar_to_jd_utc(utc);
+  const double jd_tt = msis21::time::jd_tt_from_utc(utc);
+  const msis21::coords::CelestialIntermediatePole cip{
+      0.215 * msis21::coords::kArcsecToRad,
+      0.370 * msis21::coords::kArcsecToRad,
+      -0.002 * msis21::coords::kArcsecToRad};
+  const msis21::coords::EarthOrientation eop{
+      0.12 * msis21::coords::kArcsecToRad,
+      -0.18 * msis21::coords::kArcsecToRad,
+      -0.087,
+      0.0012,
+      0.0,
+      0.0};
+
+  const msis21::coords::Vec3 r_gcrf{6878e3, 1300e3, -2100e3};
+  const msis21::coords::Vec3 v_gcrf{-1200.0, 7400.0, 1700.0};
+  const msis21::coords::Vec3 r_itrf =
+      msis21::coords::gcrf_to_itrf_position(r_gcrf, jd_utc, jd_tt, cip, eop);
+  const msis21::coords::Vec3 v_itrf =
+      msis21::coords::gcrf_to_itrf_velocity(r_gcrf, v_gcrf, jd_utc, jd_tt, cip, eop);
+
+  const msis21::coords::Vec3 r_back =
+      msis21::coords::itrf_to_gcrf_position(r_itrf, jd_utc, jd_tt, cip, eop);
+  const msis21::coords::Vec3 v_back =
+      msis21::coords::itrf_to_gcrf_velocity(r_itrf, v_itrf, jd_utc, jd_tt, cip, eop);
+
+  EXPECT_NEAR(r_back.x, r_gcrf.x, 1e-6);
+  EXPECT_NEAR(r_back.y, r_gcrf.y, 1e-6);
+  EXPECT_NEAR(r_back.z, r_gcrf.z, 1e-6);
+  EXPECT_NEAR(v_back.x, v_gcrf.x, 1e-9);
+  EXPECT_NEAR(v_back.y, v_gcrf.y, 1e-9);
+  EXPECT_NEAR(v_back.z, v_gcrf.z, 1e-9);
+}
