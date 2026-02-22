@@ -165,6 +165,11 @@ struct CelestialIntermediatePole {
   double s_rad{};
 };
 
+struct RotationWithDerivative {
+  Mat3 r{};
+  Mat3 dr{};
+};
+
 [[nodiscard]] inline Vec3 ecef_from_geodetic(const Geodetic& geod) {
   const double sin_lat = std::sin(geod.lat_rad);
   const double cos_lat = std::cos(geod.lat_rad);
@@ -305,6 +310,38 @@ struct CelestialIntermediatePole {
   return mat_mul(rpom, mat_mul(r3era, rc2i));
 }
 
+[[nodiscard]] inline RotationWithDerivative gcrf_to_itrf_rotation_with_derivative(
+    const double jd_utc,
+    const double jd_tt,
+    const CelestialIntermediatePole& cip,
+    const EarthOrientation& eop) {
+  const double jd_ut1 = jd_utc + eop.dut1_s / time::kSecondsPerDay;
+  CelestialIntermediatePole corrected = cip;
+  corrected.x_rad += eop.dX_rad;
+  corrected.y_rad += eop.dY_rad;
+
+  const Mat3 rc2i = c2i_from_xys(corrected);  // GCRF -> CIRS
+  const double era = time::earth_rotation_angle_rad(jd_ut1);
+  const Mat3 r3era = rot_z(era);  // CIRS -> TIRS
+  const Mat3 rpom = polar_motion_matrix(eop, tio_locator_sp_rad(jd_tt));  // TIRS -> ITRF
+
+  // dR3/dt = omega * S * R3, where S = [[0,1,0],[-1,0,0],[0,0,0]]
+  const double omega = kEarthRotationRateRadPerSec / (1.0 + eop.lod_s / 86400.0);
+  Mat3 s{};
+  s(0, 1) = 1.0;
+  s(1, 0) = -1.0;
+  const Mat3 dr3era = mat_mul(s, r3era);
+  Mat3 dr3era_scaled{};
+  for (int i = 0; i < 9; ++i) {
+    dr3era_scaled.v[static_cast<std::size_t>(i)] = omega * dr3era.v[static_cast<std::size_t>(i)];
+  }
+
+  RotationWithDerivative out{};
+  out.r = mat_mul(rpom, mat_mul(r3era, rc2i));
+  out.dr = mat_mul(rpom, mat_mul(dr3era_scaled, rc2i));
+  return out;
+}
+
 [[nodiscard]] inline Vec3 gcrf_to_itrf_position(
     const Vec3& r_gcrf,
     const double jd_utc,
@@ -330,12 +367,8 @@ struct CelestialIntermediatePole {
     const double jd_tt,
     const CelestialIntermediatePole& cip,
     const EarthOrientation& eop) {
-  const Mat3 u = gcrf_to_itrf_matrix(jd_utc, jd_tt, cip, eop);
-  const Vec3 r_itrf = mat_vec(u, r_gcrf);
-  const double omega = kEarthRotationRateRadPerSec / (1.0 + eop.lod_s / 86400.0);
-  const Vec3 omega_itrf{0.0, 0.0, omega};
-  const Vec3 v_rot = mat_vec(u, v_gcrf);
-  return v_rot - cross(omega_itrf, r_itrf);
+  const RotationWithDerivative rd = gcrf_to_itrf_rotation_with_derivative(jd_utc, jd_tt, cip, eop);
+  return mat_vec(rd.r, v_gcrf) + mat_vec(rd.dr, r_gcrf);
 }
 
 [[nodiscard]] inline Vec3 itrf_to_gcrf_velocity(
@@ -345,11 +378,11 @@ struct CelestialIntermediatePole {
     const double jd_tt,
     const CelestialIntermediatePole& cip,
     const EarthOrientation& eop) {
-  const Mat3 u = gcrf_to_itrf_matrix(jd_utc, jd_tt, cip, eop);
-  const double omega = kEarthRotationRateRadPerSec / (1.0 + eop.lod_s / 86400.0);
-  const Vec3 omega_itrf{0.0, 0.0, omega};
-  const Vec3 corrected = v_itrf + cross(omega_itrf, r_itrf);
-  return mat_vec(mat_transpose(u), corrected);
+  const RotationWithDerivative rd = gcrf_to_itrf_rotation_with_derivative(jd_utc, jd_tt, cip, eop);
+  const Mat3 rt = mat_transpose(rd.r);
+  const Vec3 r_gcrf = mat_vec(rt, r_itrf);
+  const Vec3 correction = mat_vec(rd.dr, r_gcrf);
+  return mat_vec(rt, v_itrf - correction);
 }
 
 }  // namespace msis21::coords

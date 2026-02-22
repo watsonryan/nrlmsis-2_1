@@ -154,3 +154,34 @@ TEST(Coordinates, GcrfItrfPositionVelocityRoundTrip) {
   EXPECT_NEAR(v_back.y, v_gcrf.y, 1e-9);
   EXPECT_NEAR(v_back.z, v_gcrf.z, 1e-9);
 }
+
+TEST(Coordinates, GcrfItrfVelocityUsesDerivativeForm) {
+  const msis21::time::UtcDateTime utc{2025, 8, 15, 3, 10, 0.0};
+  const double jd_utc = msis21::time::calendar_to_jd_utc(utc);
+  const double jd_tt = msis21::time::jd_tt_from_utc(utc);
+  const msis21::coords::CelestialIntermediatePole cip{
+      0.190 * msis21::coords::kArcsecToRad,
+      -0.240 * msis21::coords::kArcsecToRad,
+      -0.003 * msis21::coords::kArcsecToRad};
+  const msis21::coords::EarthOrientation eop{
+      0.10 * msis21::coords::kArcsecToRad,
+      0.22 * msis21::coords::kArcsecToRad,
+      0.095,
+      0.0004,
+      0.0,
+      0.0};
+
+  const msis21::coords::Vec3 r_gcrf{7100e3, -1900e3, 1300e3};
+  const msis21::coords::Vec3 v_gcrf{-900.0, 7450.0, 1200.0};
+
+  const msis21::coords::RotationWithDerivative rd =
+      msis21::coords::gcrf_to_itrf_rotation_with_derivative(jd_utc, jd_tt, cip, eop);
+  const msis21::coords::Vec3 v_direct =
+      msis21::coords::mat_vec(rd.r, v_gcrf) + msis21::coords::mat_vec(rd.dr, r_gcrf);
+  const msis21::coords::Vec3 v_api =
+      msis21::coords::gcrf_to_itrf_velocity(r_gcrf, v_gcrf, jd_utc, jd_tt, cip, eop);
+
+  EXPECT_NEAR(v_api.x, v_direct.x, 1e-12);
+  EXPECT_NEAR(v_api.y, v_direct.y, 1e-12);
+  EXPECT_NEAR(v_api.z, v_direct.z, 1e-12);
+}
