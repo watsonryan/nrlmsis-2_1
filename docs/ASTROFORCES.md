@@ -28,7 +28,7 @@ The provider keeps the existing interpolated values for other consumers. The ada
 
 The new `has_ap_57h_history` flag checks all 20 bins for continuity. The existing `has_ap_msis_history` flag retains its 81-hour meaning. An incomplete history in storm mode returns `DataUnavailable`. There is no automatic daily fallback. Missing previous-day flux, a stale weather bin or extrapolation also yields `DataUnavailable`. The final UTC date remains usable through its last bin. Complete predicted records are accepted. Applications requiring an observations-only policy should supply a filtered provider. For constant drivers, use `StaticSpaceWeatherProvider`. Custom providers must populate the daily fields explicitly and report the applicable history coverage.
 
-Direct adapters take ECEF coordinates in metres and Unix UTC seconds. `DragAccelerationModel` converts ECI states before calling the adapter. The adapter converts ECEF to WGS84 geodetic altitude, latitude and east longitude. It retains fractional seconds up to the [model input rounding](NUMERICS.md). Read density directly in kg/m³. The C++23 accessor already applies the legacy CGS conversion.
+Direct adapters take ECEF coordinates in metres and Unix UTC seconds. `DragAccelerationModel` converts ECI states before calling the adapter. The adapter converts ECEF to WGS84 geodetic altitude, latitude and east longitude. The [model](NUMERICS.md) preserves fractional seconds and geodetic coordinates in double precision. Read density directly in kg/m³. The C++23 accessor already applies the legacy CGS conversion.
 
 ## Check just the adapter and provider
 
@@ -46,7 +46,7 @@ cmake --build build/af-standalone/consumer
 ctest --test-dir build/af-standalone/consumer --no-tests=error --output-on-failure
 ```
 
-The [synthetic CSV](../tests/astroforces/synthetic.csv) contains distinct bins and flux values. Reference samples use the original Fortran `MSISCALC`, GNU Fortran `-cpp -DDBLE -O0`, real inputs rounded to single precision, geodetic height 400 km, zero latitude and longitude and switch 9 set to +1 or −1.
+The [synthetic CSV](../tests/astroforces/synthetic.csv) contains distinct bins and flux values. Reference samples use the original Fortran `MSISCALC`, GNU Fortran `-cpp -DDBLE -O0`, double-precision real inputs, geodetic height 400 km, zero latitude and longitude and switch 9 set to +1 or −1.
 
 | Day | UT seconds | F10.7 average | Previous F10.7 | NRL Ap array |
 |---:|---:|---:|---:|---|
@@ -66,4 +66,4 @@ python3 -B tests/astroforces/check_year.py build/af-source-release/drag_batch_cl
   /path/to/NRLMSIS-2.1 /path/to/SW-Last5Years.csv build/astroforces-year.json
 ```
 
-The reference run on 25 December 2026 passed 2,928 daily cases and 2,928 storm cases. Maximum relative mass errors were 6.93e−15 and 7.10e−15 or less respectively. All four fields met the 1e−8 threshold. The report includes the CLI, coefficient, weather and Fortran source digests and the worst reproducible input per field. This comparison uses fixed geometry. Astroforces' own adapter tests separately cover off-axis coordinates, poles, a fractional epoch, gaps and ECI dispatch through drag.
+The reference run on 25 December 2026 passed 2,928 daily cases and 2,928 storm cases. Maximum relative mass errors were 7.04e−15 and 7.10e−15 or less respectively. All four fields met the 1e−8 threshold. The report includes the CLI, coefficient, weather and Fortran source digests and the worst reproducible input per field. This comparison uses fixed geometry. Astroforces' own adapter tests separately cover off-axis coordinates, poles, a fractional epoch, gaps and ECI dispatch through drag.

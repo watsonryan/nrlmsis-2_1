@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -90,11 +91,11 @@ int main(int argc, char **argv) {
     if (z < end - tolerance) {
       break;
     }
-    if (i == max_rows || (i > 0 && static_cast<float>(z) == static_cast<float>(previous))) {
-      std::cerr << "Reduce the row count or increase the step for single-precision altitudes.\n";
+    const double altitude = std::max(z, end);
+    if (i == max_rows || (i > 0 && altitude >= previous)) {
+      std::cerr << "Reduce the row count or increase the step to produce distinct altitudes.\n";
       return 1;
     }
-    const double altitude = std::max(z, end);
     previous = altitude;
     const auto result = profile->evaluate(altitude);
     if (!result) {
@@ -102,7 +103,8 @@ int main(int argc, char **argv) {
                 << msis21::status_to_string(result.error()) << ")\n";
       return 3;
     }
-    rows << std::defaultfloat << std::setprecision(15) << altitude << ' ' << std::scientific
+    // Shortest round-tripping representation keeps adjacent altitudes distinguishable.
+    rows << std::format("{}", altitude) << ' ' << std::scientific
          << std::setprecision(16) << result->mass_density_kg_m3() * 1e-3 << ' ';
     write_oxygen(rows, result->number_density_m3(msis21::Species::AtomicOxygen));
     rows << ' ';

@@ -6,7 +6,8 @@ The CMake package version remains 0.1.0 during development. The underlying atmos
 
 ### Scientific corrections
 
-- The storm calculation now uses the current through 36–57 hour Ap history entries. The previous implementation included daily Ap and omitted the oldest average. Against 2,500 synthetic storm cases, the maximum relative mass density discrepancy fell from 30.81% to 1.198e−14 on the reference host.
+- Both C++ interfaces retain double precision for time, geodetic position, solar flux and Ap. This restores sensitivity to small spatial changes, including millimetre altitude displacements at the [400 km regression point](docs/NUMERICS.md#spatial-sensitivity). Recheck decimal-input baselines against the original double-precision MSISCALC routine.
+- The storm calculation now uses the current through 36–57 hour Ap history entries. The previous implementation included daily Ap and omitted the oldest average. The original maximum relative mass density discrepancy was 30.81%. The [double-precision comparison](docs/NUMERICS.md) now reaches 4.207e−15 across 2,500 synthetic storm cases on the reference host.
 - The lower temperature spline retains the correct weight origin when the coefficient range ends near sea level. The day 178 equatorial control at sea level now returns about 299.13 K, previously 331.27 K. A point with no contributing mass species now reports `OutOfDomain`.
 - Time and frame utilities moved to an optional component. Pole conversion, rotation conventions, leap handling and fixed-width EOP parsing have new [tests and documented limits](docs/FRAMES.md).
 

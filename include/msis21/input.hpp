@@ -50,8 +50,9 @@ using GeomagneticActivity = std::variant<DailyAp, ApHistory>;
  * and `std::numeric_limits<float>::max()`, inclusive. Ap entries may range
  * from zero through the same maximum. Omitted real fields default to NaN
  * and fail validation, except for height when preparing a profile.
- * Local solar time follows from UT and east longitude. The kernel rounds
- * real inputs to single precision before double-precision evaluation.
+ * Local solar time follows from UT and east longitude. Both public APIs
+ * retain double precision for time, position, flux and Ap. The bounds
+ * above limit the accepted weather range without rounding the drivers.
  */
 struct Query {
   /** @brief Day of the year from 1 through 366, without a year prefix. */

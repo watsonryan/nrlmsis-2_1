@@ -19,7 +19,7 @@ Populate a [`Query`](../include/msis21/input.hpp) with the following values. Fie
 | `f107_previous_day` | Previous day's observed F10.7, in the same units. |
 | `geomagnetic` | Either `DailyAp` with one daily Ap or a complete `ApHistory`. The variant selects the mode for each point, overriding legacy switch 9. |
 
-Fluxes must be in the positive normal `float` range. Ap values can be zero and must fit a nonnegative finite `float`. These checks describe the numerical interface. Keep the weather within a scientifically defensible range and supply real observations or a documented forecast. The library does no weather lookup, interpolation or gap filling.
+Fluxes must be in the positive normal `float` range. Ap values may range from zero through the same maximum. These are validation limits. All drivers enter the [model calculation](NUMERICS.md) in double precision. Keep the weather within a scientifically defensible range and supply real observations or a documented forecast. The library does no weather lookup, interpolation or gap filling.
 
 Use the following order for `ApHistory`. The current bin is the three-hour UT interval containing the epoch. Each mean covers eight bins, including both endpoints. Supply all seven entries even though the storm response uses only the last six.
 

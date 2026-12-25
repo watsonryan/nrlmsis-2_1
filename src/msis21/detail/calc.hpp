@@ -37,7 +37,7 @@ enum class ApMode {
  * the original model nor the input object.
  */
 struct ProfileData {
-  /** @brief Rounded geodetic latitude for the altitude-to-geopotential conversion. */
+  /** @brief Geodetic latitude in degrees for the altitude-to-geopotential conversion. */
   double latitude_deg{};
   /** @brief Temperature and hydrostatic integration coefficients shared by all species. */
   TnParm temperature;

@@ -58,22 +58,19 @@ inline bool integer(std::string_view token, int &value) {
   return result.ec == std::errc{} && result.ptr == end;
 }
 
-// Some libc++ versions lack floating-point from_chars. Parse the point inputs
-// directly into float, matching the legacy Fortran driver before promotion.
 /**
- * @brief Parse a complete finite real token using the selected input precision.
+ * @brief Parse a complete finite real token directly in the model's double precision.
  * @param token Null-terminated numeric text without leading whitespace.
  * @param[out] value Parsed number on success.
- * @param legacy_float Round to float during parsing for Fortran input parity.
  * @return True if conversion consumed the full token without a range error.
  */
-inline bool real(const char *token, double &value, bool legacy_float = false) {
+inline bool real(const char *token, double &value) {
   if (std::isspace(static_cast<unsigned char>(*token))) {
     return false;
   }
   char *end = nullptr;
   errno = 0;
-  value = legacy_float ? std::strtof(token, &end) : std::strtod(token, &end);
+  value = std::strtod(token, &end);
   return end != token && *end == '\0' && errno == 0 && std::isfinite(value);
 }
 
@@ -84,11 +81,10 @@ inline bool real(const char *token, double &value, bool legacy_float = false) {
  * @return True on syntactic success. The model checks physical bounds.
  */
 inline bool parse_point(Args args, msis21::Input &in) {
-  return args.size() == 9 && integer(args[0], in.iyd) && real(args[1], in.sec, true) &&
-         real(args[2], in.alt_km, true) && real(args[3], in.glat_deg, true) &&
-         real(args[4], in.glon_deg, true) && real(args[5], in.stl_hr, true) &&
-         real(args[6], in.f107a, true) && real(args[7], in.f107, true) &&
-         real(args[8], in.ap, true);
+  return args.size() == 9 && integer(args[0], in.iyd) && real(args[1], in.sec) &&
+         real(args[2], in.alt_km) && real(args[3], in.glat_deg) && real(args[4], in.glon_deg) &&
+         real(args[5], in.stl_hr) && real(args[6], in.f107a) && real(args[7], in.f107) &&
+         real(args[8], in.ap);
 }
 
 /**

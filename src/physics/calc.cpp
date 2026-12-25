@@ -1,8 +1,8 @@
 /**
  * @file calc.cpp
  * @brief Evaluate temperature, species concentrations and mass density from MSISCALC inputs.
- * @note Modified 2026-12-25 to validate drivers and outputs, precompute switches,
- *       and separate vertical profile construction from sampling.
+ * @note Modified 2026-12-25 to retain double-precision drivers, validate inputs
+ *       and outputs and separate vertical profile construction from sampling.
  * @author Watson
  */
 
@@ -22,12 +22,12 @@
 
 namespace msis21::detail {
 
-/** @brief Input validation, reference precision and profile construction helpers. */
+/** @brief Input validation and profile construction helpers. */
 namespace {
 
 /**
  * @brief Test whether a driver is finite and falls within its closed interval.
- * @param value Driver to validate before conversion to reference precision.
+ * @param value Driver to validate.
  * @param min Inclusive lower bound.
  * @param max Inclusive upper bound.
  * @return True if the value is finite and within both limits.
@@ -45,32 +45,26 @@ bool in_range(double value, double min, double max) {
  */
 bool validate_drivers(const Input& in, bool storm) {
   const int day = in.iyd % 1000;
-  constexpr double max_real = std::numeric_limits<float>::max();
+  // Retain the documented weather limits independently of the kernel's precision.
+  constexpr double max_weather = std::numeric_limits<float>::max();
   constexpr double min_flux = std::numeric_limits<float>::min();
   // Accept both signed east longitude and the 0–360 convention in the NRL fixtures.
   if (day < 1 || day > 366 || !in_range(in.sec, 0.0, 86400.0) ||
       !in_range(in.glat_deg, -90.0, 90.0) || !in_range(in.glon_deg, -180.0, 360.0) ||
-      !in_range(in.stl_hr, 0.0, 24.0) || !in_range(in.f107a, min_flux, max_real) ||
-      !in_range(in.f107, min_flux, max_real) || !in_range(in.ap, 0.0, max_real)) {
+      !in_range(in.stl_hr, 0.0, 24.0) || !in_range(in.f107a, min_flux, max_weather) ||
+      !in_range(in.f107, min_flux, max_weather) || !in_range(in.ap, 0.0, max_weather)) {
     return false;
   }
   if (!in.has_ap_history) {
     return !storm;
   }
   for (double value : in.ap_history) {
-    if (!in_range(value, 0.0, max_real)) {
+    if (!in_range(value, 0.0, max_weather)) {
       return false;
     }
   }
   return true;
 }
-
-/**
- * @brief Reproduce the REAL(4) rounding at the reference Fortran interface.
- * @param value Input within the representable range of float.
- * @return Single-precision value promoted back to double for kernel arithmetic.
- */
-double f32(double value) { return static_cast<double>(static_cast<float>(value)); }
 
 /**
  * @brief Precompute reciprocal knot spans for temperature and its two integrals.
@@ -276,7 +270,7 @@ bool valid_switches(const Options& options) {
 }
 
 /**
- * @brief Apply the reference input precision and fit the temperature and nine species profiles.
+ * @brief Fit the temperature and nine species profiles with the supplied double-precision drivers.
  * @param in Column drivers. When present, the first history entry sets daily Ap.
  * @param parameters Loaded coefficient matrix.
  * @param switches Expanded mask for this request, including its selected Ap mode.
@@ -298,18 +292,15 @@ Status build_profile(const Input& in, const Parameters& parameters, const BasisM
   GlobeCalculator globe;
   GlobeInput globe_input;
   globe_input.doy = static_cast<double>(in.iyd % 1000);
-  globe_input.utsec = f32(in.sec);
-  globe_input.lat = f32(in.glat_deg);
-  globe_input.lon = f32(in.glon_deg);
-  globe_input.sfluxavg = f32(in.f107a);
-  globe_input.sflux = f32(in.f107);
+  globe_input.utsec = in.sec;
+  globe_input.lat = in.glat_deg;
+  globe_input.lon = in.glon_deg;
+  globe_input.sfluxavg = in.f107a;
+  globe_input.sflux = in.f107;
   if (in.has_ap_history) {
-    for (std::size_t i = 0; i < globe_input.ap.size(); ++i) {
-      globe_input.ap[i] = f32(in.ap_history[i]);
-    }
+    globe_input.ap = in.ap_history;
   } else {
-    const double apd = f32(in.ap);
-    globe_input.ap = {apd, apd, apd, apd, apd, apd, apd};
+    globe_input.ap.fill(in.ap);
   }
 
   const auto basis = globe.globe(globe_input, switches);
@@ -386,7 +377,7 @@ CalcResult evaluate_profile(const ProfileData& profile, double altitude_km) noex
     return {.status = Status::InvalidInput};
   }
   const auto& tpro = profile.temperature;
-  const double z = alt2gph(profile.latitude_deg, f32(altitude_km));
+  const double z = alt2gph(profile.latitude_deg, altitude_km);
   static const EtaTable eta_tn = make_eta_tn();
   double t = 0.0;
   BsplineResult bs{};

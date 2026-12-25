@@ -34,8 +34,8 @@ TEST(Calc, InvalidInputRejected) {
   EXPECT_EQ(res.status, msis21::Status::InvalidInput);
 }
 
-/** @brief Reject nonfinite or unnarrowable values in each active driver and Ap slot. */
-TEST(Calc, RejectsNonfiniteOrUnrepresentableDrivers) {
+/** @brief Reject nonfinite or out-of-range values in each active driver and Ap slot. */
+TEST(Calc, RejectsNonfiniteOrOutOfRangeDrivers) {
   const auto model = msis21::Model::load_from_file(msis21_data_path("msis21.parm"), {});
   using msis21::Input;
   using msis21::Status;
@@ -59,6 +59,24 @@ TEST(Calc, RejectsNonfiniteOrUnrepresentableDrivers) {
       ap = 4.0;
     }
   }
+}
+
+/** @brief Check weather bounds on the supplied doubles before any arithmetic. */
+TEST(Calc, WeatherBoundsRetainDoubleResolution) {
+  using msis21::Status;
+  const auto model = msis21::Model::load_from_file(msis21_data_path("msis21.parm"), {});
+  msis21::Input input{70178, 64800, 400, 45, 120, 18, 150, 142, 4};
+  constexpr double min_flux = std::numeric_limits<float>::min();
+  constexpr double max_weather = std::numeric_limits<float>::max();
+  input.f107 = min_flux;
+  EXPECT_EQ(model.evaluate(input).status, Status::Ok);
+  input.f107 = std::nextafter(min_flux, 0.0);
+  EXPECT_EQ(model.evaluate(input).status, Status::InvalidInput);
+  input.f107 = 1e-60;
+  EXPECT_EQ(model.evaluate(input).status, Status::InvalidInput);
+  input.f107 = 142;
+  input.ap = std::nextafter(max_weather, std::numeric_limits<double>::infinity());
+  EXPECT_EQ(model.evaluate(input).status, Status::InvalidInput);
 }
 
 /** @brief Distinguish a valid boundary input from the absence of all mass contributors. */

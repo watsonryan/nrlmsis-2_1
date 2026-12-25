@@ -153,13 +153,14 @@ TEST(GoldenVectors, AtomicOxygenRegressionCase) {
   in.ap = 5.0;
   const auto result = model.evaluate(in);
   ASSERT_EQ(result.status, msis21::Status::Ok);
-  constexpr double kExpectedO = 3.6130985269374433e+09;
+  // Independent MSISCALC calculation with the decimal inputs read directly as REAL(8).
+  constexpr double kExpectedO = 3.6130995807491412e+09;
   const double rel = std::abs(result.out.o - kExpectedO) / kExpectedO;
   EXPECT_LE(rel, 1.0e-12);
 }
 
-// Reference values from NRLMSIS 2.1 MSISCALC, gfortran -DDBLE, legacy
-// REAL(4) inputs, msis21.parm, density converted from kg/m^3 to g/cm^3.
+// Reference values from NRLMSIS 2.1 MSISCALC, gfortran -DDBLE,
+// REAL(8) inputs, msis21.parm, density converted from kg/m^3 to g/cm^3.
 /** @brief Verify temperature and density just above, at and below sea level. */
 TEST(GoldenVectors, TemperatureSplineAcrossSeaLevel) {
   auto model = msis21::Model::load_from_file(msis21_data_path("msis21.parm"), {});
@@ -170,9 +171,9 @@ TEST(GoldenVectors, TemperatureSplineAcrossSeaLevel) {
     double density_g_cm3;
   };
   constexpr Point points[] = {
-      {-0.001, 299.1371767180788, 1.1671311250703107e-3},
+      {-0.001, 299.13717671790124, 1.1671311250645224e-3},
       {0.0, 299.13353451545635, 1.1670124031034077e-3},
-      {0.001, 299.12989063049, 1.1668936983484299e-3},
+      {0.001, 299.1298906306622, 1.1668936983540428e-3},
   };
   for (const auto& point : points) {
     SCOPED_TRACE(point.altitude_km);
@@ -182,6 +183,77 @@ TEST(GoldenVectors, TemperatureSplineAcrossSeaLevel) {
     EXPECT_NEAR(result.out.t, point.temperature_k, 1e-8 * point.temperature_k);
     EXPECT_NEAR(result.out.rho, point.density_g_cm3, 1e-8 * point.density_g_cm3);
   }
+}
+
+/** @brief Resolve small spatial displacements in both Ap modes against Fortran derivatives. */
+TEST(GoldenVectors, SpatialSensitivity) {
+  using namespace msis21;
+  const auto model = Model::load(msis21_data_path("msis21.parm"));
+  ASSERT_TRUE(model);
+  // Signed SI mass derivatives per km or degree. The independent REAL(8) MSISCALC
+  // controls combine centered slopes at ±0.256/0.128 km or ±0.032/0.016 degrees.
+  struct Axis {
+    double Query::*field;
+    double step;
+    double daily;
+    double storm;
+  };
+  constexpr Axis axes[] = {
+      {&Query::altitude_km, 0.02, -4.51848003587e-14, -4.79646793322e-14},
+      {&Query::latitude_deg, 0.0025, 1.57740947705e-14, 1.81682998825e-14},
+      {&Query::longitude_deg, 0.0025, 1.07001949724e-15, -1.54770375702e-15},
+  };
+  for (bool storm : {false, true}) {
+    SCOPED_TRACE(storm);
+    Query center{178, 64800, 400, 45, 120, 150, 142, DailyAp{72}};
+    if (storm)
+      center.geomagnetic = ApHistory{72, 77, 75, 73, 71, 62, 46};
+    const auto profile = model->prepare_profile(center);
+    ASSERT_TRUE(profile);
+    for (const auto& axis : axes) {
+      const double expected = storm ? axis.storm : axis.daily;
+      SCOPED_TRACE(expected);
+      // The smallest step lies below one binary32 spacing in every coordinate.
+      // Cancellation at this scale limits the accuracy of the centered slope.
+      for (double step : {axis.step, axis.step / 2, 1e-6}) {
+        SCOPED_TRACE(step);
+        auto low = center, high = center;
+        low.*axis.field -= step;
+        high.*axis.field += step;
+        const auto a = model->evaluate(low);
+        const auto b = model->evaluate(high);
+        ASSERT_TRUE(a);
+        ASSERT_TRUE(b);
+        const double slope = (b->mass_density_kg_m3() - a->mass_density_kg_m3()) / (2 * step);
+        const double tolerance = step == 1e-6 ? 1e-3 : 1e-6;
+        EXPECT_NEAR(slope, expected, std::abs(expected) * tolerance);
+        if (axis.field == &Query::altitude_km) {
+          const auto sample = profile->evaluate(high.altitude_km);
+          ASSERT_TRUE(sample);
+          EXPECT_EQ(sample->mass_density_kg_m3(), b->mass_density_kg_m3());
+        }
+      }
+    }
+  }
+}
+
+/** @brief Preserve fractional time, flux and geomagnetic forcing through the shared kernel. */
+TEST(GoldenVectors, FractionalDrivers) {
+  using namespace msis21;
+  const auto model = Model::load(msis21_data_path("msis21.parm"));
+  ASSERT_TRUE(model);
+  Query q{178, 64800.0012, 400, 45, 120, 150.000004, 142.000005, DailyAp{72.000001}};
+  const auto daily = model->evaluate(q);
+  ASSERT_TRUE(daily);
+  // Independent REAL(8) MSISCALC results in kg/m³ at the stated epoch.
+  constexpr double expected_daily = 2.4497157000034515e-12;
+  EXPECT_NEAR(daily->mass_density_kg_m3(), expected_daily, expected_daily * 1e-11);
+  q.geomagnetic = ApHistory{72.000001, 77.000001, 75.000002, 73.000003,
+                            71.000003, 62.000001, 46.000001};
+  const auto storm = model->evaluate(q);
+  ASSERT_TRUE(storm);
+  constexpr double expected_storm = 2.6411868771433398e-12;
+  EXPECT_NEAR(storm->mass_density_kg_m3(), expected_storm, expected_storm * 1e-11);
 }
 
 /** @brief Check the influence of the oldest mean and independence from daily Ap in storm mode. */

@@ -116,7 +116,7 @@ build/quick/msis21_cli --parm data/msis21.parm 70178 64800 400 0 0 18 150 150 4
 build/quick/msis21_profile_cli --parm data/msis21.parm 2000 250 25
 ```
 
-The point tool retains legacy units of g/cm³, cm⁻³ and K. The profile tool uses day 178, 12 UT, latitude and longitude 0°, both fluxes 150 and daily Ap 4. It prints altitude in km, total mass density, atomic and anomalous oxygen partial mass densities in g/cm³ and a status column. Missing oxygen is `NA`. Use a positive step and at most 100,000 rows.
+Both tools read real inputs in double precision. The point tool retains legacy units of g/cm³, cm⁻³ and K. The profile tool uses day 178, 12 UT, latitude and longitude 0°, both fluxes 150 and daily Ap 4. It prints altitude in km, total mass density, atomic and anomalous oxygen partial mass densities in g/cm³ and a status column. Missing oxygen is `NA`. Use a positive step that produces distinct heights and at most 100,000 rows. See [spatial sensitivity](docs/NUMERICS.md#spatial-sensitivity) for the effect of small displacements.
 
 Generate the [example plot](docs/figures/msis_profile_2000_250.png) with Python 3 and Matplotlib.
 

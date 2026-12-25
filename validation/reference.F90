@@ -14,18 +14,17 @@ program reference
   implicit none
   integer :: iyd, ios  !< Year and day code and input status.
   character(16) :: mode  !< Geomagnetic mode selected by the caller.
-  real(4) :: sw(25), x(14)  !< Legacy switches and single-precision input fields.
-  real(kind=rp) :: u(14), t, dn(10)  !< Promoted inputs, temperature in K and model densities before CGS conversion.
+  real(4) :: sw(25)  !< Legacy switches, as required by MSISINIT.
+  real(kind=rp) :: u(14), t, dn(10)  !< Inputs in MSISCALC precision, temperature in K and densities before CGS conversion.
   call get_command_argument(1, mode)
   if (mode /= "daily" .and. mode /= "storm") error stop "Invalid Ap mode"
   sw = 1.0
   if (mode == "storm") sw(9) = -1.0
   call msisinit(switch_legacy=sw)
   do
-    read(*,*,iostat=ios) iyd,x
+    read(*,*,iostat=ios) iyd,u
     if (ios<0) exit
     if (ios>0) error stop "Invalid driver record"
-    u=x
     call msiscalc(real(mod(iyd,1000),rp),u(1),u(2),u(3),u(4),u(6),u(7),u(8:14),t,dn)
     where (dn /= dmissing) dn = dn*1.0e-6_rp
     if (dn(1) /= dmissing) dn(1) = dn(1)*1.0e3_rp

@@ -16,7 +16,9 @@ shasum -a 256 data/msis21.parm data/msis2.1_test_in.txt data/msis2.1_test_ref_dp
 | `msis2.1_test_in.txt` | `1fb1948af99ee9243de7fa350e5d57ceb2e38c3b176a627877c711aea41c4716` |
 | `msis2.1_test_ref_dp.txt` | `59210a442f175b6b3f9e15034856989eea46d54ddb4fe3057a289a77512b7ce3` |
 
-Both C++ APIs retain the legacy single-precision rounding of real inputs before double-precision model calculations. In particular, very closely spaced altitudes can map to the same height. The comparison driver calls the original `MSISCALC` with inputs read as `REAL(4)` and promoted to the reference working precision. Both sides use day of year. Comparisons preserve the missing marker and use the CGS units of the legacy wrapper.
+The SI and CGS entry points use one double-precision calculation. Time, geodetic coordinates, solar flux and daily or storm Ap values pass to the kernel at the precision supplied by the caller. Prepared profiles retain the same latitude and evaluate each altitude in double precision. The [weather validation limits](DESIGN.md) still apply. The reference pressure constant keeps its published Fortran value, which the original source initializes from a default-kind literal.
+
+The comparison driver reads the original `MSISCALC` inputs directly as `REAL(kind=rp)`, which is binary64 with `-DDBLE`. Only the integer-valued legacy switches passed to `MSISINIT` use `REAL(4)`. Both sides use day of year. Comparisons preserve the missing marker and use the CGS units of the legacy wrapper.
 
 The default GNU and Clang builds disable contraction with `-ffp-contract=off`. Strict Release adds `-fno-fast-math -frounding-math`. MSVC strict builds request `/fp:strict`. Avoid fast math and record the actual flags when comparing platforms. Different math libraries and rounding can affect the low bits.
 
@@ -41,17 +43,33 @@ The optional CelesTrak CSV must include 2023-12-29 through 2024-12-31 with `AP1`
 
 ## Observed agreement on 25 December 2026
 
-The working tree based on `e38c298` was tested on macOS 15.7.3 arm64. Both Apple Clang 17 and GCC 16.2 used strict Release. GNU Fortran 16.2 used `-cpp -DDBLE -O0`. Each compiler passed 11,060 cases. The weather file SHA-256 was `4fb6e4a34caa150a4a5acf33cde89c82dada5f175e5b9cec1871bcce511875d7`. One flux record on 26 August carried an `INT` flag. Retain the per-suite input hashes in the JSON to identify these rows if a provider revises its archive.
+The double-precision working tree based on `18bc88c` was tested on macOS 15.7.3 arm64. Both Apple Clang 17 and GCC 16.2 used strict Release. GNU Fortran 16.2 used `-cpp -DDBLE -O0`. Each compiler passed 11,060 cases. The weather file SHA-256 was `4fb6e4a34caa150a4a5acf33cde89c82dada5f175e5b9cec1871bcce511875d7`. One flux record on 26 August carried an `INT` flag. Retain the per-suite input hashes in the JSON to identify these rows if a provider revises its archive.
 
 | Inputs | Cases | Max relative mass error | Max relative T error | Max across 11 outputs |
 |---|---:|---:|---:|---:|
-| Near sea level | 4 | 1.677e−16 | 0 | 1.677e−16 |
-| NRL inputs, fresh reference | 200 | 4.125e−11 | 3.223e−12 | 4.125e−11 |
-| Synthetic daily | 2,500 | 1.040e−14 | 2.076e−16 | 2.127e−14 |
-| Synthetic storm | 2,500 | 1.198e−14 | 0 | 2.837e−14 |
-| 2024 daily | 2,928 | 6.873e−15 | 0 | 1.429e−14 |
+| Near sea level | 4 | 1.858e−16 | 0 | 1.858e−16 |
+| NRL inputs, fresh reference | 200 | 2.210e−16 | 0 | 2.210e−16 |
+| Synthetic daily | 2,500 | 8.406e−15 | 0 | 3.562e−14 |
+| Synthetic storm | 2,500 | 4.207e−15 | 1.360e−16 | 2.142e−14 |
+| 2024 daily | 2,928 | 7.007e−15 | 0 | 1.424e−14 |
 | 2024 storm | 2,928 | 7.053e−15 | 0 | 1.079e−14 |
+
+Across these 11,060 inputs, the largest change from the previous C++ density at `18bc88c` was 8.23e−7 relative to the new density. For the 2024 weather samples alone it was 9.73e−8 or less. These changes reflect input rounding.
 
 The largest pre-correction storm density discrepancy was 30.81% on the synthetic sweep. At the equatorial sea-level control the earlier temperature was 331.26951 K. The corrected result is 299.13353 K. See [the porting notes](PORTING_NOTES.md) for the index changes.
 
-These results cover default switches and the switch 9 storm variant with this coefficient set and input precision. There is no claim of bitwise identity on every platform, parity for arbitrary switch combinations, an independent full-double input mode or validation of the optional frame calculations by the atmospheric suite. [Frames](FRAMES.md) and [performance](PERFORMANCE.md) have separate evidence.
+These results cover default switches and the switch 9 storm variant with this coefficient set and input precision. There is no claim of bitwise identity on every platform, parity for arbitrary switch combinations or validation of the optional frame calculations by the atmospheric suite. [Frames](FRAMES.md) and [performance](PERFORMANCE.md) have separate evidence.
+
+## Spatial sensitivity
+
+At 400 km the spacing between adjacent binary32 heights is about 30.5 mm. The previous input conversion therefore gave identical densities at 400 km ±1 mm. A small displacement along a horizontal axis could also produce a zero slope.
+
+[The spatial regression](../tests/regression/test_golden_vectors.cpp) evaluates day 178 at 64800 UT seconds, 45° N, 120° E, 400 km, centered flux 150, previous-day flux 142 and Ap entries `72 77 75 73 71 62 46`. It compares signed density slopes with independent Fortran evaluations in daily and storm mode. To regenerate a control, run the [reference driver](../validation/reference.F90) on records of the form `70178 64800 400 45 120 18 150 142 72 77 75 73 71 62 46`. Vary one coordinate at a time and convert output column 6 to kg/m³. For a centered difference `D(h) = [ρ(x+h) − ρ(x−h)] / (2h)`, use `[4 D(h/2) − D(h)] / 3` at outer steps of 0.256 km or 0.032°. The C++ check uses different distances.
+
+| C++ centered difference | Largest relative gap at this control, previous C++ | Double-precision C++ |
+|---|---:|---:|
+| Height ±10 m, both modes | 9.77e−4 | 8.32e−9 |
+| Latitude or longitude ±0.00125°, both modes | 9.77e−4 | 1.07e−8 |
+| Height ±1 mm, both modes | 1 | 1.27e−5 |
+
+At millimetre distances subtraction of nearly equal densities costs precision. The fine probes catch loss of sensitivity. Use a step sweep when estimating gradients. These results apply to a smooth location and do not establish an error bound at species cutoffs or in propagated orbits.
