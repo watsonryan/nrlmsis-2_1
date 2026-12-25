@@ -1,0 +1,6 @@
+## @file .dockerignore
+# @brief Limit the CI build context to the toolchain definition.
+# @author Watson
+
+**
+!tools/ci.Dockerfile

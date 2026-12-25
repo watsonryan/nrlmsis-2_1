@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Author: Watosn
+## @file reset_ninja_state.sh
+# @brief Clear the Ninja log and dependency database in the selected build directory.
+# @author Watson
+# @details Pass a build directory as the first argument. The default is build/macos-debug.
+
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

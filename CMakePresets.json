@@ -14,7 +14,12 @@
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "MSIS21_WARNINGS_AS_ERRORS": "ON",
-        "MSIS21_ENABLE_FP_STRICT": "ON"
+        "MSIS21_ENABLE_FP_STRICT": "ON",
+        "MSIS21_BUILD_TESTS": "ON",
+        "BUILD_TESTING": "ON",
+        "MSIS21_BUILD_CLI": "ON",
+        "MSIS21_BUILD_BENCHMARKS": "ON",
+        "MSIS21_BUILD_FRAMES": "ON"
       }
     },
     {
@@ -48,7 +53,7 @@
       "hidden": true,
       "inherits": ["base-debug"],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-fsanitize=undefined -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=undefined",
         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=undefined"
       }
@@ -85,6 +90,13 @@
     {
       "name": "macos-ubsan",
       "inherits": ["base-ubsan"]
+    },
+    {
+      "name": "macos-tsan",
+      "inherits": ["base-debug"],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-fsanitize=thread -fno-omit-frame-pointer"
+      }
     },
     {
       "name": "macos-profile",
@@ -137,7 +149,8 @@
     },
     {
       "name": "windows-profile",
-      "inherits": ["base-profile"]
+      "inherits": ["base-release"],
+      "cacheVariables": { "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Zi /DNDEBUG" }
     },
     {
       "name": "windows-strict-parity",
@@ -149,6 +162,7 @@
     { "name": "macos-release", "configurePreset": "macos-release" },
     { "name": "macos-asan", "configurePreset": "macos-asan" },
     { "name": "macos-ubsan", "configurePreset": "macos-ubsan" },
+    { "name": "macos-tsan", "configurePreset": "macos-tsan" },
     { "name": "macos-profile", "configurePreset": "macos-profile" },
     { "name": "macos-strict-parity", "configurePreset": "macos-strict-parity" },
 
@@ -166,9 +180,25 @@
     { "name": "windows-strict-parity", "configurePreset": "windows-strict-parity" }
   ],
   "testPresets": [
-    { "name": "macos-debug", "configurePreset": "macos-debug", "output": { "outputOnFailure": true } },
-    { "name": "macos-asan", "configurePreset": "macos-asan", "output": { "outputOnFailure": true } },
-    { "name": "macos-ubsan", "configurePreset": "macos-ubsan", "output": { "outputOnFailure": true } },
-    { "name": "macos-strict-parity", "configurePreset": "macos-strict-parity", "output": { "outputOnFailure": true } }
+    { "name": "run", "hidden": true, "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" } },
+    { "name": "macos-debug", "configurePreset": "macos-debug", "inherits": "run" },
+    { "name": "macos-release", "configurePreset": "macos-release", "inherits": "run" },
+    { "name": "macos-asan", "configurePreset": "macos-asan", "inherits": "run" },
+    { "name": "macos-ubsan", "configurePreset": "macos-ubsan", "inherits": "run" },
+    { "name": "macos-tsan", "configurePreset": "macos-tsan", "inherits": "run", "filter": { "include": { "name": "^PublicApi" } } },
+    { "name": "macos-profile", "configurePreset": "macos-profile", "inherits": "run" },
+    { "name": "macos-strict-parity", "configurePreset": "macos-strict-parity", "inherits": "run" },
+    { "name": "linux-debug", "configurePreset": "linux-debug", "inherits": "run" },
+    { "name": "linux-release", "configurePreset": "linux-release", "inherits": "run" },
+    { "name": "linux-asan", "configurePreset": "linux-asan", "inherits": "run" },
+    { "name": "linux-ubsan", "configurePreset": "linux-ubsan", "inherits": "run" },
+    { "name": "linux-profile", "configurePreset": "linux-profile", "inherits": "run" },
+    { "name": "linux-strict-parity", "configurePreset": "linux-strict-parity", "inherits": "run" },
+    { "name": "windows-debug", "configurePreset": "windows-debug", "inherits": "run" },
+    { "name": "windows-release", "configurePreset": "windows-release", "inherits": "run" },
+    { "name": "windows-asan", "configurePreset": "windows-asan", "inherits": "run" },
+    { "name": "windows-profile", "configurePreset": "windows-profile", "inherits": "run" },
+    { "name": "windows-strict-parity", "configurePreset": "windows-strict-parity", "inherits": "run" }
   ]
 }

@@ -1,3 +1,6 @@
-# Author: Watosn
+## @file .clang-tidy
+# @brief Select correctness, performance and readability diagnostics for C++.
+# @author Watson
+
 Checks: '-*,bugprone-*,performance-*,readability-*'
 WarningsAsErrors: '*'

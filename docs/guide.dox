@@ -1,0 +1,53 @@
+/**
+ * @file guide.dox
+ * @brief Guide to loading the model, selecting drivers and reading atmospheric results.
+ * @author Watson
+ */
+
+/**
+ * @mainpage NRLMSIS 2.1 for C++23
+ *
+ * Use @ref msis21::Model to evaluate atmospheric temperature, total mass
+ * density and individual species at a geodetic position and UT epoch.
+ * Review the NRL agreement in `data/nrlmsis2.1_license.txt` before use.
+ *
+ * @section package Linking an installed package
+ *
+ * @code{.cmake}
+ * find_package(msis21 0.1 CONFIG REQUIRED)
+ * target_link_libraries(atmosphere PRIVATE msis21::msis21)
+ * @endcode
+ *
+ * Include `<msis21/msis21.hpp>` and pass the path to the original
+ * `msis21.parm` file when loading the model. The application supplies
+ * this file separately. A failed load returns a @ref msis21::LoadError.
+ *
+ * @section point Evaluating one point
+ *
+ * The sample below uses daily Ap at 400 km. Supply the centered 81-day
+ * average of observed F10.7 and the previous day's observed F10.7.
+ * For storm mode, replace @ref msis21::DailyAp in @ref msis21::Query with
+ * a complete @ref msis21::ApHistory, including the two eight-bin means.
+ *
+ * @include sample.cpp
+ *
+ * @section results Working with results
+ *
+ * - Read @ref msis21::Sample in SI units. A species can be unavailable
+ *   at the requested height. Check the optional value before using it.
+ * - For a sequence of independent queries, call `Model::evaluate_batch`.
+ *   On a row failure, @ref msis21::BatchError identifies the first failed
+ *   row. Only the preceding rows have new results.
+ * - For many heights at fixed time, location and weather, call
+ *   @ref msis21::Model::prepare_profile once and reuse the returned
+ *   @ref msis21::Profile.
+ * - The compatibility interface accepts @ref msis21::Input and returns
+ *   @ref msis21::Output in CGS units. Check @ref msis21::Status before
+ *   reading results and test for @ref msis21::kMissingDensity before scaling.
+ *
+ * @section frames Optional Earth orientation data
+ *
+ * Request the `frames` component and link `msis21::frames` for coordinate
+ * and time conversions. See @ref msis21::eop::Series for loading and
+ * interpolating Earth orientation records.
+ */

@@ -1,4 +1,7 @@
-# Author: Watosn
+## @file .clang-format
+# @brief Apply the project indentation and line length to C++ sources.
+# @author Watson
+
 BasedOnStyle: LLVM
 IndentWidth: 2
 ColumnLimit: 100

@@ -1,0 +1,9 @@
+## @file .gitattributes
+# @brief Preserve reference data bytes and use portable line endings in shell scripts.
+# @author Watson
+
+# The reference archive, coefficient hash and original agreement are byte-sensitive.
+/data/* -text
+*.parm binary
+*.png binary
+*.sh text eol=lf

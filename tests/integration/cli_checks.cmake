@@ -1,0 +1,67 @@
+## @file cli_checks.cmake
+# @brief Check CLI output and failure diagnostics from outside the source tree.
+# @author Watson
+
+cmake_minimum_required(VERSION 3.25)
+set(work "${CMAKE_CURRENT_BINARY_DIR}/cli-checks")
+file(MAKE_DIRECTORY "${work}")
+set(parm --parm "${DATA}/msis21.parm")
+set(point 70178 64800 400 0 0 18 150 150 4)
+
+## @brief Run a CLI command with a timeout and verify both output streams.
+# @param expected Output pattern on success or the literal failure for a diagnostic.
+# @param ARGN Program and arguments to execute.
+function(check_command expected)
+  execute_process(COMMAND ${ARGN} WORKING_DIRECTORY "${work}" TIMEOUT 30
+                  RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
+  if(expected STREQUAL "failure")
+    if(NOT code MATCHES "^[1-9][0-9]*$" OR NOT out STREQUAL "" OR err STREQUAL "")
+      message(FATAL_ERROR "Expected a diagnostic only from ${ARGN} (exit ${code})\n${out}\n${err}")
+    endif()
+  elseif(NOT code STREQUAL "0" OR NOT err STREQUAL "" OR NOT out MATCHES "${expected}")
+    message(FATAL_ERROR "Unexpected output from ${ARGN} (exit ${code})\n${out}\n${err}")
+  endif()
+  set(stdout "${out}" PARENT_SCOPE)
+endfunction()
+
+check_command("g/cm.3.*cm.-3.*K" "${CLI}" --help)
+check_command("^status=Ok.*rho=3[.]3853654[0-9]*e-15 .* t=1[.]1582837[0-9]*e[+]0*3" "${CLI}" ${parm} ${point})
+check_command(failure "${CLI}" ${point})
+check_command(failure "${CLI}" --parm nope ${point})
+check_command(failure "${CLI}" ${parm} 70178x 64800 400 0 0 18 150 150 4)
+foreach(alt IN ITEMS garbage 400junk 1e50 1e-99 nan inf 2001)
+  check_command(failure "${CLI}" ${parm} 70178 64800 ${alt} 0 0 18 150 150 4)
+endforeach()
+
+check_command("^# alt_km rho_g_cm3 o_g_cm3 ao_g_cm3 status\n" "${PROFILE}" ${parm} 400 399.9 0.05)
+string(REGEX MATCHALL "\n" lines "${stdout}")
+list(LENGTH lines nlines)
+if(NOT nlines EQUAL 4 OR NOT stdout MATCHES "\n399[.]95 ")
+  message(FATAL_ERROR "Lost profile rows or precision\n${stdout}")
+endif()
+check_command(" NA NA 0\n$" "${PROFILE}" ${parm} 0 0 1)
+check_command(failure "${PROFILE}" --parm nope)
+check_command(failure "${PROFILE}" ${parm} 400 401 1)
+check_command(failure "${PROFILE}" ${parm} 400 399.99999 0.000001)
+foreach(step IN ITEMS 0 -1 1e-24 0.00001 20junk nan inf)
+  check_command(failure "${PROFILE}" ${parm} 400 390 ${step})
+endforeach()
+
+if(BENCHMARK)
+  set(inputs --inputs "${DATA}/msis2.1_test_in.txt")
+  check_command("load_us=" "${BENCHMARK}" ${parm} ${inputs} 1)
+  foreach(name IN ITEMS single scalar batch profile prepared_profile epoch storm concurrent)
+    if(NOT stdout MATCHES "workload=${name} [^\n]*repeats=1 [^\n]*sink=")
+      message(FATAL_ERROR "Missing benchmark workload ${name}\n${stdout}")
+    endif()
+  endforeach()
+  check_command(failure "${BENCHMARK}" --parm nope ${inputs} 1)
+  check_command(failure "${BENCHMARK}" ${parm} ${inputs} 1junk)
+  check_command(failure "${BENCHMARK}" ${parm} ${inputs} 0)
+  set(header "iyd sec alt glat glong stl f107a f107 Ap\n")
+  foreach(row IN ITEMS "" "70178 64800 400" "70178 64800 400 0 0 18 150 150 4 junk"
+                       "70178 64800 400 91 0 18 150 150 4" "70178 64800 400 0 0 18 150 150 nan")
+    file(WRITE "${work}/bad.txt" "${header}${row}\n")
+    check_command(failure "${BENCHMARK}" ${parm} --inputs bad.txt 1)
+  endforeach()
+endif()

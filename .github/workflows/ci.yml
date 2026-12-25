@@ -1,0 +1,86 @@
+## @file ci.yml
+# @brief Build and verify the model, package and documentation on GitHub Actions.
+# @author Watson
+
+name: C++23
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install Doxygen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen
+      - name: Check API documentation
+        run: |
+          doxygen --version
+          mkdir -p build
+          doxygen Doxyfile
+
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+        preset: [linux-debug, linux-strict-parity]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Prepare toolchain and a clean source archive
+        run: |
+          docker build -f tools/ci.Dockerfile -t msis21-ci .
+          mkdir "$RUNNER_TEMP/source"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/source"
+      - name: Test from read-only sources without networking
+        run: |
+          docker run --rm --network none \
+            --mount type=bind,src="$RUNNER_TEMP/source",dst=/source,readonly \
+            -e CXX="${{ matrix.compiler }}" -e PRESET="${{ matrix.preset }}" \
+            msis21-ci sh -ec '
+              cd /source
+              cmake -S . -B /tmp/core -G Ninja -DCMAKE_BUILD_TYPE=Release
+              cmake --build /tmp/core --parallel 3
+              cmake --install /tmp/core --prefix /tmp/prefix
+              cmake --preset "$PRESET" -B /tmp/build -DMSIS21_BUILD_VALIDATION=ON
+              cmake --build /tmp/build --parallel 3
+              ctest --test-dir /tmp/build --no-tests=error --output-on-failure
+            '
+  macos:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [macos-debug, macos-strict-parity, macos-asan, macos-ubsan, macos-tsan]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Configure, build and test
+        run: |
+          cmake --preset ${{ matrix.preset }}
+          cmake --build --preset ${{ matrix.preset }} --parallel 3
+          ctest --preset ${{ matrix.preset }}
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Configure the Visual Studio toolchain
+        run: cmake -S . -B build -DMSIS21_BUILD_TESTS=ON -DMSIS21_BUILD_CLI=ON -DMSIS21_BUILD_FRAMES=ON -DMSIS21_STRICT_PARITY_CPP=ON
+      - run: cmake --build build --config Release --parallel 3
+      - run: ctest --test-dir build -C Release --no-tests=error --output-on-failure

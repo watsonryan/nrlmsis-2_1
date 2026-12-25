@@ -1,13 +1,57 @@
-# Numeric Reproducibility
+# Reproducing the scientific checks
 
-## Compiler Flags
-- `-ffp-contract=off` is enabled by default for Clang/GCC builds.
-- No fast-math flags are enabled.
+The goal is to reproduce the NRLMSIS 2.1 calculation from the same drivers and coefficient bytes. This comparison measures differences between implementations. Atmospheric prediction errors and orbit propagation errors require independent physical observations.
 
-## Precision
-- Core calculations use `double`.
-- Parameter file is parsed as little-endian IEEE-754 64-bit doubles.
+## Data and arithmetic
 
-## Remaining Work
-- Lock down exact operation ordering in fully coupled `msiscalc` path.
-- Add platform-by-platform tolerance characterization once golden pass is complete.
+The supplied [coefficient file](../data/msis21.parm) contains a column-major 512 × 131 array of little-endian IEEE binary64 values, 536,576 bytes in total. The runtime checks representation, size, finite coefficients and basic temperature constraints. The test configuration and the independent comparison also verify the original file's digest. Check the digest yourself when provisioning data for an installation.
+
+```sh
+shasum -a 256 data/msis21.parm data/msis2.1_test_in.txt data/msis2.1_test_ref_dp.txt
+```
+
+| File | SHA-256 |
+|---|---|
+| `msis21.parm` | `a322a749f368e73117dd20f3fdcf7389dabc5509f4c27073cc5580999381b508` |
+| `msis2.1_test_in.txt` | `1fb1948af99ee9243de7fa350e5d57ceb2e38c3b176a627877c711aea41c4716` |
+| `msis2.1_test_ref_dp.txt` | `59210a442f175b6b3f9e15034856989eea46d54ddb4fe3057a289a77512b7ce3` |
+
+Both C++ APIs retain the legacy single-precision rounding of real inputs before double-precision model calculations. In particular, very closely spaced altitudes can map to the same height. The comparison driver calls the original `MSISCALC` with inputs read as `REAL(4)` and promoted to the reference working precision. Both sides use day of year. Comparisons preserve the missing marker and use the CGS units of the legacy wrapper.
+
+The default GNU and Clang builds disable contraction with `-ffp-contract=off`. Strict Release adds `-fno-fast-math -frounding-math`. MSVC strict builds request `/fp:strict`. Avoid fast math and record the actual flags when comparing platforms. Different math libraries and rounding can affect the low bits.
+
+## Two independent checks
+
+1. [The C++ regression suite](../tests/regression/test_golden_vectors.cpp) aligns the 200 [input records](../data/msis2.1_test_in.txt) with the [rounded NRL text results](../data/msis2.1_test_ref_dp.txt). It checks the headers, complete rows, driver alignment, missing species and all 11 output fields. The text stores densities to four significant digits and temperatures to 0.01 K. The guarded relative tolerances are 2e−3 for densities and 1e−4 for temperature. Additional high-precision cases check sea level, daily Ap and each history slot. Run these tests using [the development presets](../CONTRIBUTING.md).
+2. [The differential comparison](../validation/compare.py) builds a fresh Fortran reference and strict C++ driver in a temporary directory. The reference outputs retain full precision. It rejects malformed, missing, extra or nonfinite rows, mismatched availability and missing temperature or mass. For available values it requires `abs(actual - reference) / max(abs(reference), 1e-30) <= 1e-8`. Apply this in g/cm³ for mass, cm⁻³ for species and K for temperature. The denominator floor only affects very small values. The JSON reports the available count, median, nearest-rank 95th percentile, maximum and worst input for each output and mode. A failed run returns nonzero. Use a fresh output path for each run.
+
+Use Bash, Python 3, GNU Fortran, CMake and Ninja. Supply an original NRLMSIS 2.1 source directory containing `msis21.parm` and the seven `msis_*.F90` modules listed in [the build script](../tools/compare_fortran_parity.sh). The original distribution and optional historical weather archive are supplied separately.
+
+```sh
+python3 -B validation/test_compare.py
+tools/compare_fortran_parity.sh /path/to/NRLMSIS-2.1 build/parity.json
+CXX=g++ tools/compare_fortran_parity.sh /path/to/NRLMSIS-2.1 build/parity-gcc.json
+# Include a complete year of weather data
+tools/compare_fortran_parity.sh /path/to/NRLMSIS-2.1 build/weather.json /path/to/SW-Last5Years.csv
+```
+
+The base run has 5,204 cases. It uses four equatorial points at −1, −0.001, 0 and 0.001 km, the 200 supplied inputs and two runs of the same 2,500 synthetic queries. The generator uses Python `random.Random(2026)`, days 1–365, times 0–86,399 s, heights 0.001–2,000 km, latitudes ±90°, longitudes ±180°, both fluxes 80–200 and seven independent Ap entries 1–100. Synthetic histories deliberately separate the effects of individual slots.
+
+The optional CelesTrak CSV must include 2023-12-29 through 2024-12-31 with `AP1` through `AP8`, `AP_AVG`, `F10.7_OBS`, `F10.7_OBS_CENTER81` and flux type `OBS` or `INT`. For each of the 2,928 three-hour boundaries in 2024, both modes run at 400 km and 0° latitude and longitude. The script constructs the history from the last 20 bins including the current bin. The [provider integration check](ASTROFORCES.md) separately tests field mapping and time boundaries. The weather run compares the models given identical inputs. It does not independently validate the source weather measurements.
+
+## Observed agreement on 25 December 2026
+
+The working tree based on `e38c298` was tested on macOS 15.7.3 arm64. Both Apple Clang 17 and GCC 16.2 used strict Release. GNU Fortran 16.2 used `-cpp -DDBLE -O0`. Each compiler passed 11,060 cases. The weather file SHA-256 was `4fb6e4a34caa150a4a5acf33cde89c82dada5f175e5b9cec1871bcce511875d7`. One flux record on 26 August carried an `INT` flag. Retain the per-suite input hashes in the JSON to identify these rows if a provider revises its archive.
+
+| Inputs | Cases | Max relative mass error | Max relative T error | Max across 11 outputs |
+|---|---:|---:|---:|---:|
+| Near sea level | 4 | 1.677e−16 | 0 | 1.677e−16 |
+| NRL inputs, fresh reference | 200 | 4.125e−11 | 3.223e−12 | 4.125e−11 |
+| Synthetic daily | 2,500 | 1.040e−14 | 2.076e−16 | 2.127e−14 |
+| Synthetic storm | 2,500 | 1.198e−14 | 0 | 2.837e−14 |
+| 2024 daily | 2,928 | 6.873e−15 | 0 | 1.429e−14 |
+| 2024 storm | 2,928 | 7.053e−15 | 0 | 1.079e−14 |
+
+The largest pre-correction storm density discrepancy was 30.81% on the synthetic sweep. At the equatorial sea-level control the earlier temperature was 331.26951 K. The corrected result is 299.13353 K. See [the porting notes](PORTING_NOTES.md) for the index changes.
+
+These results cover default switches and the switch 9 storm variant with this coefficient set and input precision. There is no claim of bitwise identity on every platform, parity for arbitrary switch combinations, an independent full-double input mode or validation of the optional frame calculations by the atmospheric suite. [Frames](FRAMES.md) and [performance](PERFORMANCE.md) have separate evidence.

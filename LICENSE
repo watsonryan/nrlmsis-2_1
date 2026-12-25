@@ -1,2 +1,8 @@
-NRLMSIS 2.1 licensing is controlled by upstream terms.
-See /Users/rmw/Documents/code/old_NRL/nrlmsis2.1_license..txt for source license text.
+NRLMSIS 2.1 is distributed under the upstream Open Source Academic Research
+License Agreement. See data/nrlmsis2.1_license.txt in the source distribution
+or nrlmsis2.1_license.txt alongside this file in an installed package.
+
+This software incorporates the MSIS® empirical atmospheric model
+software designed and provided by NRL. Use is governed by the Open Source
+Academic Research License Agreement contained in the file
+nrlmsis2.1_license.txt.

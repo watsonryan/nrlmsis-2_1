@@ -1,4 +1,7 @@
-# Author: Watosn
+## @file .gitignore
+# @brief Exclude local build products, test output and editor state.
+# @author Watson
+
 /build/
 /.cache/
 /.idea/

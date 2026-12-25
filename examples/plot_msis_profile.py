@@ -1,23 +1,35 @@
 #!/usr/bin/env python3
-"""
-@file plot_msis_profile.py
-@brief Generate density and anomalous oxygen profile plots from msis21_profile_cli output.
-@author Watosn
-"""
+## @file plot_msis_profile.py
+# @brief Plot total mass density and the atomic and anomalous oxygen profiles.
+# @author Watson
+
+## @namespace plot_msis_profile
+# @brief Read vertical profiles from the model CLI and plot missing species as gaps.
+"""Generate density and anomalous oxygen profile plots from msis21_profile_cli output."""
 
 from __future__ import annotations
 
 import argparse
+import math
 import subprocess
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 
 
+## @brief Read a vertical profile from the CLI, preserving gaps for missing species.
+# @param cli_path Path to msis21_profile_cli.
+# @param start_km First geodetic height in km.
+# @param end_km Limit of the height sweep in km.
+# @param step_km Positive distance between samples in km.
+# @param parm_path Path to the model coefficient file.
+# @return Heights in km and total, atomic O and anomalous O mass densities in g/cm³.
+# @throws ValueError If a sample carries a failure status.
 def run_profile(
-    cli_path: Path, start_km: float, end_km: float, step_km: float
+    cli_path: Path, start_km: float, end_km: float, step_km: float,
+    parm_path: Path = Path("data/msis21.parm"),
 ) -> tuple[list[float], list[float], list[float], list[float]]:
-    cmd = [str(cli_path), f"{start_km}", f"{end_km}", f"{step_km}"]
+    cmd = [str(cli_path.resolve()), "--parm", str(parm_path), str(start_km), str(end_km), str(step_km)]
     out = subprocess.check_output(cmd, text=True)
 
     alt_km: list[float] = []
@@ -30,18 +42,22 @@ def run_profile(
             continue
         z_s, rho_s, o_s, ao_s, status_s = line.split()
         if status_s != "0":
-            continue
+            raise ValueError(f"Profile evaluation failed at {z_s} km with status {status_s}")
         alt_km.append(float(z_s))
         rho_g_cm3.append(float(rho_s))
-        o_g_cm3.append(float(o_s))
-        ao_g_cm3.append(float(ao_s))
+        # NaN creates a gap in the Matplotlib curve for an unavailable species.
+        o_g_cm3.append(math.nan if o_s == "NA" else float(o_s))
+        ao_g_cm3.append(math.nan if ao_s == "NA" else float(ao_s))
 
     return alt_km, rho_g_cm3, o_g_cm3, ao_g_cm3
 
 
+## @brief Write two plots with a shared height axis to the requested file.
+# @return Zero after saving the figure.
 def main() -> int:
     parser = argparse.ArgumentParser(description="Plot MSIS total density and anomalous oxygen profiles.")
-    parser.add_argument("--cli", default="build/macos-clang-debug/msis21_profile_cli", help="Path to msis21_profile_cli binary")
+    parser.add_argument("--cli", default="build/macos-debug/msis21_profile_cli", help="Path to msis21_profile_cli binary")
+    parser.add_argument("--parm", type=Path, default=Path("data/msis21.parm"))
     parser.add_argument("--start-km", type=float, default=2000.0)
     parser.add_argument("--end-km", type=float, default=250.0)
     parser.add_argument("--step-km", type=float, default=25.0)
@@ -53,7 +69,7 @@ def main() -> int:
         raise FileNotFoundError(f"CLI not found: {cli_path}")
 
     alt_km, rho_g_cm3, o_g_cm3, ao_g_cm3 = run_profile(
-        cli_path, args.start_km, args.end_km, args.step_km
+        cli_path, args.start_km, args.end_km, args.step_km, args.parm
     )
     if not alt_km:
         raise RuntimeError("No valid profile samples returned by CLI")
@@ -75,9 +91,10 @@ def main() -> int:
 
     ymin = min(args.start_km, args.end_km)
     ymax = max(args.start_km, args.end_km)
-    axes[0].set_ylim(ymin, ymax)
+    if ymin != ymax:
+        axes[0].set_ylim(ymin, ymax)
 
-    fig.suptitle("NRLMSIS 2.1 Profile (2000 km to 250 km)", fontsize=13)
+    fig.suptitle(f"NRLMSIS 2.1 Profile ({ymax:g} km to {ymin:g} km)", fontsize=13)
     fig.tight_layout()
 
     out_path = Path(args.output)

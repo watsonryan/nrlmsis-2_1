@@ -1,10 +1,11 @@
 /**
  * @file gtd8d.cpp
- * @brief Legacy wrapper compatibility implementation.
- * @author Watosn
+ * @brief Implement caller-owned legacy state using the checked model loader.
+ * @note Modified 2026-12-25 to return the load status directly without a dummy evaluation.
+ * @author Watson
  */
 
-#include "msis21/detail/gtd8d.hpp"
+#include "msis21/legacy.hpp"
 
 #include <utility>
 
@@ -12,11 +13,7 @@ namespace msis21 {
 
 Status msisinit(LegacyState& state, const std::filesystem::path& parm_path, Options options) {
   state.model = Model::load_from_file(parm_path, std::move(options));
-  auto probe = state.model->evaluate(Input{});
-  if (probe.status == Status::InvalidInput) {
-    return Status::Ok;
-  }
-  return probe.status == Status::NumericalError ? Status::Ok : probe.status;
+  return state.model->initialization_status();
 }
 
 Result msiscalc(const LegacyState& state, const Input& input) {

@@ -1,0 +1,30 @@
+## @file Doxyfile
+# @brief Generate the atmospheric model, frames, examples and validation reference.
+# @author Watson
+PROJECT_NAME           = "NRLMSIS 2.1 for C++23"
+PROJECT_BRIEF          = "Atmospheric temperature and density from time, position and space weather"
+OUTPUT_DIRECTORY       = build/doxygen
+INPUT                  = include src apps benchmarks examples tests validation docs/guide.dox
+FILE_PATTERNS          = *.hpp *.cpp *.py *.F90 *.dox
+RECURSIVE              = YES
+STRIP_FROM_PATH        = .
+STRIP_FROM_INC_PATH    = include src
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+HIDE_UNDOC_RELATIONS   = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = YES
+WARN_IF_UNDOC_ENUM_VAL = YES
+WARN_AS_ERROR          = FAIL_ON_WARNINGS
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+QUIET                  = YES
+EXAMPLE_PATH           = examples
+# Present each GoogleTest case as a distinct test function in the reference.
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = MSIS21_WITH_FRAMES=1 MSIS21_BENCH_COUNT_NEW=1 \
+                         "TEST(suite,name)=void suite##_##name()" \
+                         "TEST_F(suite,name)=void suite##_##name()"
