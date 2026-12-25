@@ -1,5 +1,7 @@
 # NRLMSIS 2.1 for C++23
 
+This C++23 library implements the NRLMSIS 2.1 (**Naval Research Laboratory Mass Spectrometer and Incoherent Scatter radar**) atmospheric model.
+
 Estimate atmospheric temperature, total mass density and the number densities of nine neutral species from geodetic position, time and space weather. Load the model once, then evaluate individual points, batches or a vertical profile. The static core uses the C++ standard library and an external NRL coefficient file. It has no Fortran runtime dependency.
 
 **Use restrictions.** Read the [NRL agreement](data/nrlmsis2.1_license.txt) and [notices](THIRD_PARTY_NOTICES.md) before use or distribution. The upstream terms restrict use to research, academic and non-profit purposes and prohibit commercial use. Review the modification and delivery requirements with the person responsible for distribution.
