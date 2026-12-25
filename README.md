@@ -6,7 +6,7 @@ Estimate atmospheric temperature, total mass density and the number densities of
 
 **Use restrictions.** Read the [NRL agreement](data/nrlmsis2.1_license.txt) and [notices](THIRD_PARTY_NOTICES.md) before use or distribution. The upstream terms restrict use to research, academic and non-profit purposes and prohibit commercial use. Review the modification and delivery requirements with the person responsible for distribution.
 
-**Status.** C++ package 0.1.0, pre-release. The atmospheric model is NRLMSIS 2.1. [Recent corrections](CHANGELOG.md) change results for storm histories and near sea level. The [validation results](docs/NUMERICS.md) measure agreement with the original implementation. They do not establish predictive accuracy for any particular atmosphere.
+**Status.** C++ package 0.2.0, pre-release. The atmospheric model is NRLMSIS 2.1. [Recent corrections](CHANGELOG.md) change results for storm histories and near sea level. The [validation results](docs/NUMERICS.md) measure agreement with the original implementation. They do not establish predictive accuracy for any particular atmosphere.
 
 ## Try one point
 
@@ -92,7 +92,7 @@ For an independent consumer, copy `examples/sample.cpp` to `app/main.cpp` and pu
 ```cmake
 cmake_minimum_required(VERSION 3.25)
 project(atmosphere LANGUAGES CXX)
-find_package(msis21 0.1 CONFIG REQUIRED)
+find_package(msis21 0.2 CONFIG REQUIRED)
 add_executable(atmosphere main.cpp)
 target_link_libraries(atmosphere PRIVATE msis21::msis21)
 ```

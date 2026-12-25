@@ -4,10 +4,11 @@ The production Astroforces adapter consumes the C++23 SI API. Use a checkout con
 
 ## Build the consumer
 
-From this repository, build the full Astroforces project with the current sources. The current Astroforces CMake integration enables the frames component for WGS84 conversion. The adapter links the C++23 targets privately. The other model dependencies still use the Astroforces dependency configuration.
+For the CLI, configure Astroforces 0.3 with the adapter group and the CLI enabled. Install DTM2020 0.2, HWM14 0.1 and the CLI dependencies first, or use the pinned downloads below. The NRLMSIS adapter enables the frames component for WGS84 conversion. For an offline adapter-only check, use the standalone project below.
 
 ```sh
 cmake -S ../astroforces -B build/af-source-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DASTROFORCES_BUILD_ADAPTERS=ON -DASTROFORCES_BUILD_CLI=ON -DASTROFORCES_FETCH_DEPS=ON \
   -DASTROFORCES_MSIS21_SOURCE_DIR="$PWD"
 cmake --build build/af-source-release --parallel 4
 ctest --test-dir build/af-source-release --no-tests=error --output-on-failure
@@ -15,7 +16,7 @@ build/af-source-release/drag_cli 6778137 0 0 0 7670 0 1782583200 \
   nrlmsis-storm data/msis21.parm zero "" tests/astroforces/synthetic.csv
 ```
 
-For a package build, omit `ASTROFORCES_MSIS21_SOURCE_DIR`. Set `CMAKE_PREFIX_PATH` to an install created with `MSIS21_BUILD_FRAMES=ON` and `ASTROFORCES_MSIS21_PARM` to the absolute path of the reference coefficients for the tests. A clean build tree avoids a stale cached dependency. The package requires components `core` and `frames`. Record the reviewed revisions and data hashes with a run.
+For a package build, enable ASTROFORCES_BUILD_NRLMSIS21 and omit `ASTROFORCES_MSIS21_SOURCE_DIR`. Set `CMAKE_PREFIX_PATH` to an install created with `MSIS21_BUILD_FRAMES=ON` and `ASTROFORCES_MSIS21_PARM` to the absolute path of the reference coefficients for the tests. A clean build tree avoids a stale cached dependency. The package requires components `core` and `frames`. Record the reviewed revisions and data hashes with a run.
 
 ## Choose the weather mode
 
@@ -32,7 +33,7 @@ Direct adapters take ECEF coordinates in metres and Unix UTC seconds. `DragAccel
 
 ## Check just the adapter and provider
 
-The [standalone project](../tests/astroforces/CMakeLists.txt) compiles the two production source files directly against the relocated package. It needs neither Astroforces' other model dependencies nor a Fortran compiler.
+The [standalone project](../tests/astroforces/CMakeLists.txt) links the Astroforces 0.3 weather and NRLMSIS targets against the installed msis21 0.2 package. Omit ASTROFORCES_SOURCE_DIR to use an installed Astroforces package on CMAKE_PREFIX_PATH. It needs neither Astroforces' other model dependencies nor a Fortran compiler.
 
 ```sh
 prefix="$PWD/build/af-standalone/prefix"

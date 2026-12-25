@@ -14,7 +14,7 @@
  * @section package Linking an installed package
  *
  * @code{.cmake}
- * find_package(msis21 0.1 CONFIG REQUIRED)
+ * find_package(msis21 0.2 CONFIG REQUIRED)
  * target_link_libraries(atmosphere PRIVATE msis21::msis21)
  * @endcode
  *

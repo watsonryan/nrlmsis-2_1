@@ -3,7 +3,7 @@
 # @author Watson
 
 cmake_minimum_required(VERSION 3.25)
-project(nrlmsis21_cpp VERSION 0.1.0 LANGUAGES CXX)
+project(nrlmsis21_cpp VERSION 0.2.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 option(MSIS21_WARNINGS_AS_ERRORS "Treat project warnings as errors" OFF)

@@ -2,7 +2,7 @@
 
 ## Unreleased · C++23 transition
 
-The CMake package version remains 0.1.0 during development. The underlying atmospheric model and coefficient set remain NRLMSIS 2.1. Rebuild downstream binaries and review [migration guidance](docs/MIGRATION.md) before replacing a previous build.
+The CMake package version is 0.2.0. Request msis21 0.2 to select the double-precision input contract. The underlying atmospheric model and coefficient set remain NRLMSIS 2.1. Rebuild downstream binaries and review [migration guidance](docs/MIGRATION.md) before replacing a previous build.
 
 ### Scientific corrections
 
