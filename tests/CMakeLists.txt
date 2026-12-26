@@ -26,10 +26,6 @@ add_executable(msis21_tests
 target_include_directories(msis21_tests PRIVATE ../src "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(msis21_tests PRIVATE msis21::msis21 GTest::gtest_main Threads::Threads)
 target_compile_definitions(msis21_tests PRIVATE MSIS21_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
-if(MSIS21_BUILD_FRAMES)
-  target_sources(msis21_tests PRIVATE regression/test_time_coords.cpp)
-  target_link_libraries(msis21_tests PRIVATE msis21::frames)
-endif()
 gtest_discover_tests(msis21_tests DISCOVERY_MODE PRE_TEST)
 if(MSIS21_BUILD_VALIDATION)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
@@ -69,6 +65,5 @@ if(MSIS21_INSTALL AND PROJECT_IS_TOP_LEVEL AND NOT CMAKE_CXX_FLAGS MATCHES "sani
     "-DSOURCE=${PROJECT_SOURCE_DIR}" "-DBINARY=${PROJECT_BINARY_DIR}"
     "-DCXX=${CMAKE_CXX_COMPILER}" "-DCONFIG=$<CONFIG>" "-DGENERATOR=${CMAKE_GENERATOR}"
     "-DINCLUDE_DIR=${CMAKE_INSTALL_INCLUDEDIR}" "-DDATA_DIR=${CMAKE_INSTALL_DATADIR}"
-    "-DPACKAGE_DIR=${msis21_config_dir}"
-    "-DWITH_FRAMES=${MSIS21_BUILD_FRAMES}" -P "${CMAKE_CURRENT_SOURCE_DIR}/consumer/check.cmake")
+    "-DPACKAGE_DIR=${msis21_config_dir}" -P "${CMAKE_CURRENT_SOURCE_DIR}/consumer/check.cmake")
 endif()

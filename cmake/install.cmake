@@ -8,7 +8,7 @@ configure_package_config_file(cmake/msis21Config.cmake.in
   "${PROJECT_BINARY_DIR}/msis21Config.cmake" INSTALL_DESTINATION "${msis21_config_dir}")
 write_basic_package_version_file("${PROJECT_BINARY_DIR}/msis21ConfigVersion.cmake"
   VERSION "${PROJECT_VERSION}" COMPATIBILITY SameMinorVersion)
-install(TARGETS ${msis21_install_targets} EXPORT msis21Targets
+install(TARGETS msis21 EXPORT msis21Targets
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   FILE_SET HEADERS DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 install(EXPORT msis21Targets NAMESPACE msis21:: DESTINATION "${msis21_config_dir}")

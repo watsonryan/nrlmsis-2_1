@@ -1,9 +1,8 @@
 ## @file msis21Config.cmake.in
-# @brief Import installed targets and report the available core and frames components.
+# @brief Import installed targets and report the atmospheric core component.
 # @author Watson
 
 @PACKAGE_INIT@
 include("${CMAKE_CURRENT_LIST_DIR}/msis21Targets.cmake")
 set(msis21_core_FOUND TRUE)
-set(msis21_frames_FOUND @MSIS21_BUILD_FRAMES@)
 check_required_components(msis21)

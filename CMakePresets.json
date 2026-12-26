@@ -18,8 +18,7 @@
         "MSIS21_BUILD_TESTS": "ON",
         "BUILD_TESTING": "ON",
         "MSIS21_BUILD_CLI": "ON",
-        "MSIS21_BUILD_BENCHMARKS": "ON",
-        "MSIS21_BUILD_FRAMES": "ON"
+        "MSIS21_BUILD_BENCHMARKS": "ON"
       }
     },
     {

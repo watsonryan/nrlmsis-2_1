@@ -1,5 +1,5 @@
 ## @file Doxyfile
-# @brief Generate the atmospheric model, frames, examples and validation reference.
+# @brief Generate the atmospheric model, examples and validation reference.
 # @author Watson
 PROJECT_NAME           = "NRLMSIS 2.1 for C++23"
 PROJECT_BRIEF          = "Atmospheric temperature and density from time, position and space weather"
@@ -25,6 +25,6 @@ EXAMPLE_PATH           = examples
 # Present each GoogleTest case as a distinct test function in the reference.
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = YES
-PREDEFINED             = MSIS21_WITH_FRAMES=1 MSIS21_BENCH_COUNT_NEW=1 \
+PREDEFINED             = MSIS21_BENCH_COUNT_NEW=1 \
                          "TEST(suite,name)=void suite##_##name()" \
                          "TEST_F(suite,name)=void suite##_##name()"

@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.25)
 project(msis21_astroforces_check LANGUAGES CXX)
 
 set(ASTROFORCES_SOURCE_DIR "" CACHE PATH "Optional local Astroforces 0.3 source tree")
-find_package(msis21 0.2 CONFIG REQUIRED COMPONENTS core frames)
+find_package(msis21 0.3 CONFIG REQUIRED COMPONENTS core)
 set(MSIS21_PARM "${CMAKE_CURRENT_SOURCE_DIR}/../../data/msis21.parm" CACHE FILEPATH
     "NRLMSIS 2.1 reference coefficients")
 if(NOT EXISTS "${MSIS21_PARM}")

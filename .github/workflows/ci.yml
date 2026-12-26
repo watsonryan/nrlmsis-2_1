@@ -81,6 +81,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Configure the Visual Studio toolchain
-        run: cmake -S . -B build -DMSIS21_BUILD_TESTS=ON -DMSIS21_BUILD_CLI=ON -DMSIS21_BUILD_FRAMES=ON -DMSIS21_STRICT_PARITY_CPP=ON
+        run: cmake -S . -B build -DMSIS21_BUILD_TESTS=ON -DMSIS21_BUILD_CLI=ON -DMSIS21_STRICT_PARITY_CPP=ON
       - run: cmake --build build --config Release --parallel 3
       - run: ctest --test-dir build -C Release --no-tests=error --output-on-failure

@@ -4,7 +4,7 @@ Read [the use and distribution terms](THIRD_PARTY_NOTICES.md) before preparing a
 
 ## Build and run tests
 
-Use a C++23 compiler and standard library with `std::expected`, CMake 3.25 or newer and Ninja. The [quick build](README.md) has no external library dependencies. Development presets turn on warnings as errors, tests, optional frames, CLI tools and benchmarks.
+Use a C++23 compiler and standard library with `std::expected`, CMake 3.25 or newer and Ninja. The [quick build](README.md) has no external library dependencies. Development presets turn on warnings as errors, tests, CLI tools and benchmarks.
 
 ```sh
 preset=macos-strict-parity   # or linux-strict-parity
@@ -36,7 +36,7 @@ Start each C++ source and header with a file block like the one in [model.hpp](i
  */
 ```
 
-Use `## @file`, `# @brief` and `# @author Watson` in scripts and build files, after any shebang. Keep the dated notices on translated routines. Document the units, valid ranges, ownership and error behavior at the declaration. Describe each parameter, template parameter and return value where applicable. Give private helpers, enumerators and tests a brief description of their purpose. The [Doxyfile](Doxyfile) includes the model, optional frames, tools, examples, benchmarks, tests and validation drivers.
+Use `## @file`, `# @brief` and `# @author Watson` in scripts and build files, after any shebang. Keep the dated notices on translated routines. Document the units, valid ranges, ownership and error behavior at the declaration. Describe each parameter, template parameter and return value where applicable. Give private helpers, enumerators and tests a brief description of their purpose. The [Doxyfile](Doxyfile) includes the model, tools, examples, benchmarks, tests and validation drivers.
 
 ## What to test
 
@@ -44,9 +44,9 @@ Use `## @file`, `# @brief` and `# @author Watson` in scripts and build files, af
 |---|---|
 | Physics, units or precision | Reproducer with independent expected values, affected and unaffected modes, tests on both sides of cutoffs, [differential report](docs/NUMERICS.md) |
 | API, options or errors | Success and failure calls in [public tests](tests/integration/test_public_api.cpp), including output buffer behavior |
-| Headers, dependencies or installation | [Consumer test](tests/consumer/check.cmake) with the core alone and with frames. Verify the README example, a relocated prefix and an existing parent project. |
+| Headers, dependencies or installation | [Consumer test](tests/consumer/check.cmake). Verify the README example, a relocated prefix and an existing parent project. |
 | Performance | [Benchmark methodology](docs/PERFORMANCE.md), comparable before and after runs and agreement with scalar output |
-| Weather or reference frames | Driver order, date and bin boundaries, known one-way references, missing data and applicable [frame limitations](docs/FRAMES.md) |
+| Weather or geodetic inputs | Driver order, date and bin boundaries, known one-way references, missing data and [coordinate conventions](docs/FRAMES.md) |
 
 Include the exact commands and toolchain in the change description. For a discrepancy use [this report template](.github/ISSUE_TEMPLATE/numerical-discrepancy.md). Keep machine-specific paths, private weather archives, externally supplied Fortran sources and local reports outside the source distribution.
 
@@ -65,7 +65,7 @@ mkdir "$work/src"
 tar -xf "$work/source.tar" -C "$work/src"
 cmake -S "$work/src" -B "$work/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DMSIS21_STRICT_PARITY_CPP=ON -DMSIS21_BUILD_TESTS=ON -DBUILD_TESTING=ON \
-  -DMSIS21_BUILD_CLI=ON -DMSIS21_BUILD_FRAMES=ON -DMSIS21_BUILD_VALIDATION=ON \
+  -DMSIS21_BUILD_CLI=ON -DMSIS21_BUILD_VALIDATION=ON \
   -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST="$GTEST_SOURCE"
 cmake --build "$work/build" --parallel 4
 ctest --test-dir "$work/build" --no-tests=error --output-on-failure

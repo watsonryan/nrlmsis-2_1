@@ -58,7 +58,7 @@ Across these 11,060 inputs, the largest change from the previous C++ density at 
 
 The largest pre-correction storm density discrepancy was 30.81% on the synthetic sweep. At the equatorial sea-level control the earlier temperature was 331.26951 K. The corrected result is 299.13353 K. See [the porting notes](PORTING_NOTES.md) for the index changes.
 
-These results cover default switches and the switch 9 storm variant with this coefficient set and input precision. There is no claim of bitwise identity on every platform, parity for arbitrary switch combinations or validation of the optional frame calculations by the atmospheric suite. [Frames](FRAMES.md) and [performance](PERFORMANCE.md) have separate evidence.
+These results cover default switches and the switch 9 storm variant with this coefficient set and input precision. They do not establish bitwise agreement on every platform, parity for arbitrary switch combinations or the accuracy of [coordinate conversions](FRAMES.md). See [performance](PERFORMANCE.md) for timing results.
 
 ## Spatial sensitivity
 

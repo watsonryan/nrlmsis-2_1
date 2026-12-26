@@ -1,9 +1,9 @@
 ## @file CMakeLists.txt
-# @brief Build the C++23 model, optional frames, applications, benchmarks and tests.
+# @brief Build the C++23 model, applications, benchmarks and tests.
 # @author Watson
 
 cmake_minimum_required(VERSION 3.25)
-project(nrlmsis21_cpp VERSION 0.2.0 LANGUAGES CXX)
+project(nrlmsis21_cpp VERSION 0.3.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 option(MSIS21_WARNINGS_AS_ERRORS "Treat project warnings as errors" OFF)
@@ -12,7 +12,6 @@ option(MSIS21_STRICT_PARITY_CPP "Enable additional strict floating-point flags" 
 option(MSIS21_BUILD_TESTS "Build GoogleTest and integration tests" OFF)
 option(MSIS21_BUILD_CLI "Build command-line tools and the SI example" OFF)
 option(MSIS21_BUILD_BENCHMARKS "Build the benchmark executable" OFF)
-option(MSIS21_BUILD_FRAMES "Build the optional time, frames and EOP library" OFF)
 option(MSIS21_BUILD_VALIDATION "Build the Fortran comparison driver" OFF)
 option(MSIS21_INSTALL "Generate installation and CMake package rules" ${PROJECT_IS_TOP_LEVEL})
 
@@ -49,19 +48,6 @@ target_sources(msis21 PUBLIC FILE_SET HEADERS BASE_DIRS include FILES
   include/msis21/output.hpp include/msis21/error.hpp include/msis21/legacy.hpp
   include/msis21/options.hpp include/msis21/status.hpp include/msis21/types.hpp
   include/msis21/detail/gtd8d.hpp)
-set(msis21_install_targets msis21)
-
-if(MSIS21_BUILD_FRAMES)
-  add_library(msis21_frames STATIC src/eop.cpp)
-  add_library(msis21::frames ALIAS msis21_frames)
-  set_target_properties(msis21_frames PROPERTIES EXPORT_NAME frames)
-  msis21_configure(msis21_frames)
-  target_compile_definitions(msis21_frames INTERFACE MSIS21_WITH_FRAMES=1)
-  target_sources(msis21_frames PUBLIC FILE_SET HEADERS BASE_DIRS include FILES
-    include/msis21/constants.hpp include/msis21/coordinates.hpp
-    include/msis21/eop.hpp include/msis21/time_transforms.hpp)
-  list(APPEND msis21_install_targets msis21_frames)
-endif()
 
 ## @brief Create a command-line program linked to the model.
 # @param name Executable target name.

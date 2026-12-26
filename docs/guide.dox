@@ -14,7 +14,7 @@
  * @section package Linking an installed package
  *
  * @code{.cmake}
- * find_package(msis21 0.2 CONFIG REQUIRED)
+ * find_package(msis21 0.3 CONFIG REQUIRED)
  * target_link_libraries(atmosphere PRIVATE msis21::msis21)
  * @endcode
  *
@@ -45,9 +45,8 @@
  *   @ref msis21::Output in CGS units. Check @ref msis21::Status before
  *   reading results and test for @ref msis21::kMissingDensity before scaling.
  *
- * @section frames Optional Earth orientation data
+ * @section coordinates Geodetic inputs
  *
- * Request the `frames` component and link `msis21::frames` for coordinate
- * and time conversions. See @ref msis21::eop::Series for loading and
- * interpolating Earth orientation records.
+ * Supply latitude and east longitude in degrees and ellipsoidal height in
+ * kilometers. Applications can use Astrotrajectory for Cartesian conversions.
  */

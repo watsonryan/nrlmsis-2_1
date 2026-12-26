@@ -1,15 +1,19 @@
 # C++ library changes
 
-## Unreleased · C++23 transition
+## Unreleased · 0.3.0
 
-The CMake package version is 0.2.0. Request msis21 0.2 to select the double-precision input contract. The underlying atmospheric model and coefficient set remain NRLMSIS 2.1. Rebuild downstream binaries and review [migration guidance](docs/MIGRATION.md) before replacing a previous build.
+The experimental frame component moved to [Astrotrajectory](docs/FRAMES.md). Request `msis21 0.3` and link `msis21::msis21` for the standalone atmospheric model. The model API, coefficients and calculations are unchanged from 0.2.
+
+## 0.2.0 · C++23 transition
+
+The 0.2 package introduced double-precision inputs for NRLMSIS 2.1. See the [migration guide](docs/MIGRATION.md) before replacing an earlier build.
 
 ### Scientific corrections
 
 - Both C++ interfaces retain double precision for time, geodetic position, solar flux and Ap. This restores sensitivity to small spatial changes, including millimetre altitude displacements at the [400 km regression point](docs/NUMERICS.md#spatial-sensitivity). Recheck decimal-input baselines against the original double-precision MSISCALC routine.
 - The storm calculation now uses the current through 36–57 hour Ap history entries. The previous implementation included daily Ap and omitted the oldest average. The original maximum relative mass density discrepancy was 30.81%. The [double-precision comparison](docs/NUMERICS.md) now reaches 4.207e−15 across 2,500 synthetic storm cases on the reference host.
 - The lower temperature spline retains the correct weight origin when the coefficient range ends near sea level. The day 178 equatorial control at sea level now returns about 299.13 K, previously 331.27 K. A point with no contributing mass species now reports `OutOfDomain`.
-- Time and frame utilities moved to an optional component. Pole conversion, rotation conventions, leap handling and fixed-width EOP parsing have new [tests and documented limits](docs/FRAMES.md).
+- Time and frame utilities became an optional component in 0.2.
 
 ### Library and tools
 

@@ -1,6 +1,6 @@
 /**
  * @file msis21.hpp
- * @brief Public atmospheric API and optional coordinate and time helpers.
+ * @brief Public atmospheric API and compatibility interfaces.
  * @author Watson
  */
 /**
@@ -16,10 +16,3 @@
 
 #include "msis21/model.hpp"
 #include "msis21/legacy.hpp"
-
-// The frames target supplies these optional compatibility includes.
-#ifdef MSIS21_WITH_FRAMES
-#include "msis21/coordinates.hpp"
-#include "msis21/eop.hpp"
-#include "msis21/time_transforms.hpp"
-#endif

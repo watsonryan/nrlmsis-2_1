@@ -102,4 +102,4 @@ Load and profile preparation can allocate. Resource exceptions such as `std::bad
 
 ## Implementation boundaries
 
-`src/model.cpp` translates the public and compatibility APIs. `src/parameters` reads the file and builds immutable switch masks. `src/physics` computes basis terms and profiles and evaluates individual heights. Private declarations live under `src/msis21/detail`. The [experimental frames library](FRAMES.md) is independent of this calculation. See [the routine map](PORTING_NOTES.md) for tracing a numerical difference.
+`src/model.cpp` translates the public and compatibility APIs. `src/parameters` reads the file and builds immutable switch masks. `src/physics` computes basis terms and profiles and evaluates individual heights. Private declarations live under `src/msis21/detail`. Callers convert [Cartesian coordinates](FRAMES.md) before querying the model. See [the routine map](PORTING_NOTES.md) for tracing a numerical difference.
