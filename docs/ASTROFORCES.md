@@ -4,7 +4,7 @@ The Astroforces adapter consumes the C++23 SI API. The examples assume sibling c
 
 ## Build the consumer
 
-Use Astroforces 0.3 with support for msis21 0.3 and Astrotrajectory 0.5. Astrotrajectory supplies WGS84 conversions. Install the adapter and CLI dependencies or enable the pinned downloads below. For an offline adapter-only check, use the standalone project below.
+Use Astroforces 0.4 with support for msis21 0.3 and Astrotrajectory 0.5. Astrotrajectory supplies WGS84 conversions. Install the adapter and CLI dependencies or enable the pinned downloads below. For an offline adapter-only check, use the standalone project below.
 
 ```sh
 cmake -S ../astroforces -B build/af-source-release -G Ninja -DCMAKE_BUILD_TYPE=Release \

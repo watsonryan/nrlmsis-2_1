@@ -5,7 +5,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(msis21_astroforces_check LANGUAGES CXX)
 
-set(ASTROFORCES_SOURCE_DIR "" CACHE PATH "Optional local Astroforces 0.3 source tree")
+set(ASTROFORCES_SOURCE_DIR "" CACHE PATH "Optional local Astroforces 0.4 source tree")
 find_package(msis21 0.3 CONFIG REQUIRED COMPONENTS core)
 set(MSIS21_PARM "${CMAKE_CURRENT_SOURCE_DIR}/../../data/msis21.parm" CACHE FILEPATH
     "NRLMSIS 2.1 reference coefficients")
@@ -16,7 +16,7 @@ if(ASTROFORCES_SOURCE_DIR)
   set(ASTROFORCES_BUILD_NRLMSIS21 ON)
   add_subdirectory("${ASTROFORCES_SOURCE_DIR}" astroforces EXCLUDE_FROM_ALL)
 else()
-  find_package(astroforces 0.3 CONFIG REQUIRED COMPONENTS space_weather nrlmsis21)
+  find_package(astroforces 0.4 CONFIG REQUIRED COMPONENTS space_weather nrlmsis21)
 endif()
 add_executable(weather_check weather_check.cpp)
 target_compile_features(weather_check PRIVATE cxx_std_23)
