@@ -48,5 +48,5 @@
  * @section coordinates Geodetic inputs
  *
  * Supply latitude and east longitude in degrees and ellipsoidal height in
- * kilometers. Applications can use Astrotrajectory for Cartesian conversions.
+ * kilometers. Applications can use Astrobase for Cartesian conversions.
  */

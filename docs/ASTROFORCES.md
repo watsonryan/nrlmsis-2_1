@@ -1,10 +1,10 @@
 # Using the Astroforces NRLMSIS 2.1 adapter
 
-The Astroforces adapter consumes the C++23 SI API. The examples assume sibling checkouts of NRLMSIS, Astroforces and Astrotrajectory.
+The Astroforces adapter consumes the C++23 SI API. The examples assume sibling checkouts of NRLMSIS, Astroforces and Astrobase.
 
 ## Build the consumer
 
-Use Astroforces 0.4 with support for msis21 0.3 and Astrotrajectory 0.5. Astrotrajectory supplies WGS84 conversions. Install the adapter and CLI dependencies or enable the pinned downloads below. For an offline adapter-only check, use the standalone project below.
+Use Astroforces 0.4 with support for msis21 0.3 and Astrobase 0.5. Astrobase supplies WGS84 conversions. Install the adapter and CLI dependencies or enable the pinned downloads below. For an offline adapter-only check, use the standalone project below.
 
 ```sh
 cmake -S ../astroforces -B build/af-source-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -16,7 +16,7 @@ build/af-source-release/drag_cli 6778137 0 0 0 7670 0 1782583200 \
   nrlmsis-storm data/msis21.parm zero "" tests/astroforces/synthetic.csv
 ```
 
-For a package build, enable `ASTROFORCES_BUILD_NRLMSIS21` and omit `ASTROFORCES_MSIS21_SOURCE_DIR`. Add the msis21 and Astrotrajectory install prefixes to `CMAKE_PREFIX_PATH`. Set `ASTROFORCES_MSIS21_PARM` to the absolute path of the reference coefficients for the tests. Record the reviewed revisions and data hashes with a run.
+For a package build, enable `ASTROFORCES_BUILD_NRLMSIS21` and omit `ASTROFORCES_MSIS21_SOURCE_DIR`. Add the msis21 and Astrobase install prefixes to `CMAKE_PREFIX_PATH`. Set `ASTROFORCES_MSIS21_PARM` to the absolute path of the reference coefficients for the tests. Record the reviewed revisions and data hashes with a run.
 
 ## Choose the weather mode
 
@@ -40,7 +40,7 @@ prefix="$PWD/build/af-standalone/prefix"
 cmake -S . -B build/af-standalone/library -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$prefix"
 cmake --build build/af-standalone/library --target install
-cmake -S ../astrotrajectory -B build/af-standalone/trajectory -G Ninja -DCMAKE_BUILD_TYPE=Release \
+cmake -S ../astrobase -B build/af-standalone/trajectory -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX="$prefix"
 cmake --build build/af-standalone/trajectory --target install
 cmake -S tests/astroforces -B build/af-standalone/consumer -G Ninja \

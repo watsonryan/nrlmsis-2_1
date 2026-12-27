@@ -2,7 +2,7 @@
 
 ## Unreleased · 0.3.0
 
-The experimental frame component moved to [Astrotrajectory](docs/FRAMES.md). Request `msis21 0.3` and link `msis21::msis21` for the standalone atmospheric model. The model API, coefficients and calculations are unchanged from 0.2.
+The experimental frame component moved to [Astrobase](docs/FRAMES.md). Request `msis21 0.3` and link `msis21::msis21` for the standalone atmospheric model. The model API, coefficients and calculations are unchanged from 0.2.
 
 ## 0.2.0 · C++23 transition
 

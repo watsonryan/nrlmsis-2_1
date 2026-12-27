@@ -103,7 +103,7 @@ cmake --build build/app
 build/app/atmosphere "$PWD/data/msis21.parm"
 ```
 
-Alternatively use `add_subdirectory(path/to/nrlmsis-2_1)` and the same link target. A plain build enables only the core and, at top level, installation. Applications starting with Cartesian positions can use [Astrotrajectory](docs/FRAMES.md) for WGS84 conversion.
+Alternatively use `add_subdirectory(path/to/nrlmsis-2_1)` and the same link target. A plain build enables only the core and, at top level, installation. Applications starting with Cartesian positions can use [Astrobase](docs/FRAMES.md) for WGS84 conversion.
 
 ## Command-line tools
 
