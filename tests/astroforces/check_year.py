@@ -8,7 +8,6 @@
 import argparse
 import csv
 import datetime as dt
-import json
 import math
 from pathlib import Path
 import subprocess
@@ -18,7 +17,7 @@ import tempfile
 ## @brief Repository root containing the standalone Fortran driver and comparison utilities.
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "validation"))
-from compare import PARM_HASH, RTOL, digest, parse, weather_sweep
+from compare import PARM_HASH, RTOL, digest, parse, weather_sweep, write_report
 
 
 ## @brief Compare CLI density, temperature, dynamic pressure and along-track acceleration.
@@ -100,8 +99,7 @@ def main():
             report[mode] = result
             print(mode, result["rows"], "cases passed, max relative density error",
                   result["fields"]["rho_kg_m3"]["max_relative"])
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    write_report(args.report, report)
 
 
 if __name__ == "__main__":

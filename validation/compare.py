@@ -15,6 +15,7 @@ import random
 import statistics
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ## @brief Repository root used to locate the shipped inputs and record source digests.
@@ -166,6 +167,20 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+## @brief Publish a complete JSON file, preserving the last success on a failed write.
+# @param destination Output JSON path.
+# @param report Successful suite results and provenance.
+def write_report(destination, report):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists() and not destination.is_file():
+        raise ValueError(f"Expected a regular report file at {destination}")
+    # Stage on the same filesystem so concurrent readers see one whole run.
+    with tempfile.TemporaryDirectory(dir=destination.parent) as folder:
+        staged = Path(folder) / "report.json"
+        staged.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+        staged.replace(destination)
+
+
 ## @brief Run the selected suites and write their provenance and errors to JSON.
 # @param work Directory containing both drivers, the build tree and coefficients.
 # @param nrl Original Fortran source directory.
@@ -221,8 +236,7 @@ def main(work, nrl, destination, weather=None):
         }
         print(f"{name:<8} n={len(rows):4}  max rho={stats['rho']['max']:.4g}  "
               f"max T={stats['t']['max']:.4g}  max all={max(s.get('max', 0) for s in stats.values()):.4g}")
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    write_report(destination, report)
     count = sum(map(len, runs.values()))
     print(f"Passed all {count:,} cases. Report saved to {destination}")
 

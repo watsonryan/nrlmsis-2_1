@@ -12,7 +12,7 @@
  * @brief Evaluate the day 178 reference query at a geodetic height of 400 km.
  * @param argc Number of arguments including the program name.
  * @param argv The program name and the path to msis21.parm.
- * @return Zero on success, 1 for usage, 2 for a load failure or 3 for an evaluation failure.
+ * @return Zero on success, 1 for usage, 2 for loading, 3 for evaluation or 4 for output errors.
  */
 int main(int argc, char **argv) {
   if (argc != 2) {
@@ -42,4 +42,9 @@ int main(int argc, char **argv) {
   }
   std::cout << std::setprecision(12) << sample->mass_density_kg_m3() << " kg/m^3\n"
             << sample->temperature_k() << " K\n";
+
+  if (!std::cout.flush()) {
+    std::cerr << "Failed to write sample\n";
+    return 4;
+  }
 }

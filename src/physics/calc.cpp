@@ -3,6 +3,7 @@
  * @brief Evaluate temperature, species concentrations and mass density from MSISCALC inputs.
  * @note Modified 2026-12-25 to retain double-precision drivers, validate inputs
  *       and outputs and separate vertical profile construction from sampling.
+ * @note Modified 2026-12-27 to validate reference temperatures and species before publication.
  * @author Watson
  */
 
@@ -275,8 +276,8 @@ bool valid_switches(const Options& options) {
  * @param parameters Loaded coefficient matrix.
  * @param switches Expanded mask for this request, including its selected Ap mode.
  * @param[out] out Column to sample after successful completion.
- * @return Status::Ok or an error for invalid drivers, table dimensions or temperature
- *   parameters.
+ * @return Status::Ok or an error for invalid drivers, table dimensions or an unusable
+ *   temperature or species fit.
  */
 Status build_profile(const Input& in, const Parameters& parameters, const BasisMask& switches,
                      ProfileData& out) noexcept {
@@ -308,12 +309,22 @@ Status build_profile(const Input& in, const Parameters& parameters, const BasisM
   out.temperature = tfnparm(basis, switches, parameters);
   const auto& tpro = out.temperature;
   if (!std::isfinite(tpro.tex) || tpro.tex <= tpro.tb0 ||
-      !std::isfinite(tpro.tb0) || tpro.tb0 <= 0.0 || !std::isfinite(tpro.sigma) || tpro.sigma <= 0.0) {
+      !std::isfinite(tpro.tb0) || tpro.tb0 <= 0.0 ||
+      !std::isfinite(tpro.sigma) || tpro.sigma <= 0.0 ||
+      !std::isfinite(tpro.sigmasq) || tpro.sigmasq <= 0.0 ||
+      !std::isfinite(tpro.tzeta_f) || tpro.tzeta_f <= 0.0 ||
+      !std::isfinite(tpro.tzeta_a) || tpro.tzeta_a <= 0.0 ||
+      !std::isfinite(tpro.cvb) || !std::isfinite(tpro.cwb) ||
+      !std::isfinite(tpro.cvs) || !std::isfinite(tpro.cws)) {
     return Status::NumericalError;
   }
   // NRL species IDs 2–10 occupy slots 0–8. Total mass (ID 1) is derived below.
   for (int id = 2; id <= 10; ++id) {
-    out.species[static_cast<std::size_t>(id - 2)] = dfnparm(id, basis, switches, parameters, tpro);
+    const auto species = dfnparm(id, basis, switches, parameters, tpro);
+    if (!species) {
+      return Status::NumericalError;
+    }
+    out.species[static_cast<std::size_t>(id - 2)] = *species;
   }
   return Status::Ok;
 }

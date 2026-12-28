@@ -2,7 +2,9 @@
 
 ## Unreleased · 0.3.0
 
-The experimental frame component moved to [Astrobase](docs/FRAMES.md). Request `msis21 0.3` and link `msis21::msis21` for the standalone atmospheric model. The model API, coefficients and calculations are unchanged from 0.2.
+The experimental frame component moved to [Astrobase](docs/FRAMES.md). Request `msis21 0.3` and link `msis21::msis21` for the standalone atmospheric model. The coefficients and scientific formulas are unchanged from 0.2.
+
+See the [state machine audit](docs/STATE_MACHINES.md) for corrected error handling, retry behavior, profile validation, CLI output and validation reports. Rebuild callers to pick up the handle and batch changes in the public headers.
 
 ## 0.2.0 · C++23 transition
 

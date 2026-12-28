@@ -10,6 +10,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <random>
 #include <string>
 #include <vector>
@@ -68,15 +69,27 @@ TEST_F(FortranUnformattedReader, ReadsBackSingleRecord) {
   {
     std::ofstream out(path, std::ios::binary);
     ASSERT_TRUE(static_cast<bool>(out));
-    write_record(out, {1, 2, 3, 4, 5});
+    std::vector<std::uint8_t> payload(5000);
+    payload.front() = 1;
+    payload.back() = 5;
+    write_record(out, payload);
   }
 
   msis21::detail::FortranUnformattedReader reader(path);
   const auto rec = reader.read_record();
 
-  ASSERT_EQ(rec.size(), 5U);
-  EXPECT_EQ(std::to_integer<unsigned>(rec[0]), 1U);
-  EXPECT_EQ(std::to_integer<unsigned>(rec[4]), 5U);
+  ASSERT_EQ(rec.size(), 5000U);
+  EXPECT_EQ(std::to_integer<unsigned>(rec.front()), 1U);
+  EXPECT_EQ(std::to_integer<unsigned>(rec.back()), 5U);
+}
+
+/** @brief Opening a path with an embedded null must not select the prefix file. */
+TEST_F(FortranUnformattedReader, RejectsEmbeddedNull) {
+  ASSERT_TRUE(std::ofstream(path, std::ios::binary));
+  auto invalid = path.native();
+  invalid.push_back(0);
+  invalid += std::filesystem::path(".other").native();
+  EXPECT_THROW((void)msis21::detail::FortranUnformattedReader(invalid), std::runtime_error);
 }
 
 /** @brief Decode a record holding four native 32-bit integers. */
@@ -95,4 +108,71 @@ TEST_F(FortranUnformattedReader, ReadsArrayRecord) {
   ASSERT_EQ(values.size(), 4U);
   EXPECT_EQ(values[0], 10U);
   EXPECT_EQ(values[3], 40U);
+}
+
+/** @brief Mismatched markers must not let a retry interpret payload bytes as a record. */
+TEST_F(FortranUnformattedReader, StopsAfterBrokenFrame) {
+  {
+    std::ofstream out(path, std::ios::binary);
+    ASSERT_TRUE(out);
+    write_u32(out, 0);  // Corrupted leading length, should be 13.
+    write_u32(out, 1);
+    write_record(out, {42});  // The last nine payload bytes resemble another frame.
+    write_u32(out, 13);
+  }
+  msis21::detail::FortranUnformattedReader reader(path);
+  EXPECT_THROW((void)reader.read_record(), std::runtime_error);
+  EXPECT_THROW((void)reader.read_record(), std::runtime_error);
+}
+
+/** @brief A short file with an impossible 64-bit marker is a framing error at every read. */
+TEST_F(FortranUnformattedReader, RejectsImpossibleMarkerBeforeAllocating) {
+  {
+    std::ofstream out(path, std::ios::binary);
+    ASSERT_TRUE(out);
+    const auto length = std::numeric_limits<std::uint64_t>::max();
+    out.write(reinterpret_cast<const char*>(&length), sizeof(length));
+  }
+  using Reader = msis21::detail::FortranUnformattedReader;
+  Reader reader(path, Reader::MarkerSize::Bits64);
+  EXPECT_THROW((void)reader.read_record(), std::runtime_error);
+  EXPECT_THROW((void)reader.read_record(), std::runtime_error);
+}
+
+/** @brief An overflowing expected byte count must not match a one-element record. */
+TEST_F(FortranUnformattedReader, RejectsOverflowingArraySize) {
+  {
+    std::ofstream out(path, std::ios::binary);
+    ASSERT_TRUE(out);
+    write_record(out, {1, 2, 3, 4});
+    write_record(out, {42});
+  }
+  msis21::detail::FortranUnformattedReader reader(path);
+  constexpr auto count = std::numeric_limits<std::size_t>::max() / sizeof(std::uint32_t) + 2;
+  EXPECT_THROW((void)reader.read_array<std::uint32_t>(count), std::runtime_error);
+  EXPECT_EQ(reader.read_scalar<std::uint8_t>(), 42U);
+}
+
+/** @brief An empty array has two length markers and leaves the next record readable. */
+TEST_F(FortranUnformattedReader, ReadsEmptyArray) {
+  {
+    std::ofstream out(path, std::ios::binary);
+    ASSERT_TRUE(out);
+    write_u32(out, 0);
+    write_u32(out, 0);
+    write_record(out, {42});
+  }
+  msis21::detail::FortranUnformattedReader reader(path);
+  EXPECT_TRUE(reader.read_array<std::uint32_t>(0).empty());
+  EXPECT_EQ(reader.read_scalar<std::uint8_t>(), 42U);
+  EXPECT_TRUE(reader.eof());
+}
+
+/** @brief Unknown wire-format selectors cannot silently choose 64-bit or big-endian decoding. */
+TEST_F(FortranUnformattedReader, RejectsUnknownFormat) {
+  using Reader = msis21::detail::FortranUnformattedReader;
+  ASSERT_TRUE(std::ofstream(path, std::ios::binary));
+  EXPECT_THROW((void)Reader(path, static_cast<Reader::MarkerSize>(2)), std::invalid_argument);
+  EXPECT_THROW((void)Reader(path, Reader::MarkerSize::Bits32, static_cast<Reader::ByteOrder>(2)),
+               std::invalid_argument);
 }

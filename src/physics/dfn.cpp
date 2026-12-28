@@ -1,11 +1,13 @@
 /**
  * @file dfn.cpp
  * @brief Build species profiles and integrate hydrostatic balance as in msis_dfn.F90.
+ * @note Modified 2026-12-27 to reject invalid fitted scales and transition nodes.
  * @author Watson
  */
 
 #include "msis21/detail/dfn.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <span>
 
@@ -337,11 +339,11 @@ double dfnx(double z,
   return ln_d;
 }
 
-DnParm dfnparm(int ispec,
-               const std::array<double, kMaxBasisFunctions>& gf,
-               const std::array<bool, kMaxBasisFunctions>& swg,
-               const Parameters& parameters,
-               const TnParm& tpro) {
+std::optional<DnParm> dfnparm(int ispec,
+                              const std::array<double, kMaxBasisFunctions>& gf,
+                              const std::array<bool, kMaxBasisFunctions>& swg,
+                              const Parameters& parameters,
+                              const TnParm& tpro) {
   DnParm dpro{};
   dpro.ispec = ispec;
   static const EtaTable eta_tn = make_eta_tn();
@@ -478,6 +480,9 @@ DnParm dfnparm(int ispec,
       dpro.c = subset_beta_at(parameters, kOaStart, 0, 4);
       dpro.zeta_c = subset_beta_at(parameters, kOaStart, 0, 5);
       dpro.hc = subset_beta_at(parameters, kOaStart, 0, 6);
+      if (!std::isfinite(dpro.lndref) || dpro.hc <= 0.0) {
+        return std::nullopt;
+      }
       return dpro;
     case 10:
       if (subset_beta_at(parameters, kNoStart, 0, 0) == 0.0) {
@@ -501,7 +506,15 @@ DnParm dfnparm(int ispec,
       dpro.hr = subset_linear_dot(parameters, kNoStart, 9, gf);
       break;
     default:
-      return dpro;
+      return std::nullopt;
+  }
+
+  const bool chapman = ispec == 4 || ispec == 6 || ispec == 8 || ispec == 10;
+  if (!std::isfinite(dpro.lndref) || !std::isfinite(dpro.r) ||
+      !std::isfinite(dpro.zeta_r) || !std::isfinite(dpro.hr) || dpro.hr <= 0.0 ||
+      (chapman && (!std::isfinite(dpro.c) || !std::isfinite(dpro.zeta_c) ||
+                   !std::isfinite(dpro.hc) || dpro.hc <= 0.0))) {
+    return std::nullopt;
   }
 
   dpro.zeta_mi[0] = dpro.zeta_m - 2.0 * dpro.hml;
@@ -516,9 +529,11 @@ DnParm dfnparm(int ispec,
   dpro.mi[1] = dpro.mi[2] - delm;
   dpro.mi[3] = dpro.mi[2] + delm;
   for (int i = 0; i <= 3; ++i) {
-    dpro.ami[static_cast<std::size_t>(i)] =
-        (dpro.mi[static_cast<std::size_t>(i + 1)] - dpro.mi[static_cast<std::size_t>(i)]) /
-        (dpro.zeta_mi[static_cast<std::size_t>(i + 1)] - dpro.zeta_mi[static_cast<std::size_t>(i)]);
+    const double width = dpro.zeta_mi[i + 1] - dpro.zeta_mi[i];
+    if (!std::isfinite(width) || width <= 0.0) {
+      return std::nullopt;
+    }
+    dpro.ami[i] = (dpro.mi[i + 1] - dpro.mi[i]) / width;
   }
   for (int i = 0; i <= 4; ++i) {
     dpro.wmi[static_cast<std::size_t>(i)] = wz_at(dpro.zeta_mi[static_cast<std::size_t>(i)], tpro, eta_tn);
@@ -599,6 +614,11 @@ DnParm dfnparm(int ispec,
     dpro.cf[9] = bc1 * kC1no[2] + bc2 * kC1no[3];
   }
 
+  const auto finite = [](double value) { return std::isfinite(value); };
+  if (!finite(dpro.izref) || !std::ranges::all_of(dpro.xmi, finite) ||
+      !std::ranges::all_of(dpro.cf, finite)) {
+    return std::nullopt;
+  }
   return dpro;
 }
 

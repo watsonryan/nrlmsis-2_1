@@ -5,6 +5,8 @@
  */
 #include <msis21/msis21.hpp>
 
+#include <cctype>
+#include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -15,7 +17,7 @@
  * @brief Read one legacy request per line with all seven Ap entries.
  * @param argc Number of arguments including the program name.
  * @param argv The program name, coefficient path and daily or storm mode.
- * @return Zero for a complete stream, otherwise a nonzero usage, load, input, evaluation or I/O code.
+ * @return Zero for a complete stream or a nonzero usage, load, input, evaluation or I/O code.
  */
 int main(int argc, char **argv) {
   if (argc != 3)
@@ -38,11 +40,15 @@ int main(int argc, char **argv) {
     ++row;
     std::istringstream in(line);
     msis21::Input q{};
-    if (!(in >> q.iyd >> q.sec >> q.alt_km >> q.glat_deg >> q.glon_deg >> q.stl_hr >> q.f107a >>
-          q.f107))
+    // Stream extraction alone accepts joined fields such as "64800+400".
+    const auto next = [&](double &value) {
+      return std::isspace(in.peek()) && (in >> value) && std::isfinite(value);
+    };
+    if (!(in >> q.iyd) || !next(q.sec) || !next(q.alt_km) || !next(q.glat_deg) ||
+        !next(q.glon_deg) || !next(q.stl_hr) || !next(q.f107a) || !next(q.f107))
       return 3;
     for (auto &a : q.ap_history)
-      if (!(in >> a))
+      if (!next(a))
         return 3;
     if (!(in >> std::ws).eof())
       return 3;
@@ -57,5 +63,5 @@ int main(int argc, char **argv) {
     std::cout << x.he << ' ' << x.o << ' ' << x.n2 << ' ' << x.o2 << ' ' << x.ar << ' ' << x.rho
               << ' ' << x.h << ' ' << x.n << ' ' << x.o_anom << ' ' << x.no << ' ' << x.t << '\n';
   }
-  return row && std::cin.eof() && std::cout ? 0 : 5;
+  return row && std::cin.eof() && !std::cin.bad() && std::cout.flush() ? 0 : 5;
 }

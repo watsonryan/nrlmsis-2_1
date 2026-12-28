@@ -20,6 +20,7 @@
 
 /** @brief Reject negative UT seconds before using the coefficient matrix. */
 TEST(Calc, InvalidInputRejected) {
+  EXPECT_EQ(msis21::detail::CalcResult{}.status, msis21::Status::NotInitialized);
   msis21::detail::Parameters params;
   params.rows = msis21::detail::kMaxBasisFunctions;
   params.cols = msis21::detail::kParmColumnCount;
@@ -158,4 +159,28 @@ TEST(Calc, SamplesBothSidesOfGeopotentialBoundaries) {
       }
     }
   }
+}
+
+/** @brief Reject unusable fits even at heights that would skip the damaged species. */
+TEST(Calc, InvalidSpeciesFitCannotBecomeReady) {
+  using namespace msis21::detail;
+  using msis21::Status;
+  Parameters parameters;
+  ASSERT_EQ(load_parameters(msis21_data_path("msis21.parm"), parameters), Status::Ok);
+  const msis21::Input input{70178, 64800, 0, 0, 0, 18, 150, 150, 4};
+  ProfileData profile;
+  // Constant coefficients of N2 HML, O2 HR, O HC, O* HC and NO HMU.
+  for (int column : {27, 44, 51, 109, 116}) {
+    SCOPED_TRACE(column);
+    auto& value = parameters.beta[column * parameters.rows];
+    const double saved = value;
+    value = 0.0;
+    EXPECT_EQ(prepare_profile(input, parameters, ApMode::Daily, profile), Status::NumericalError);
+    value = saved;
+    EXPECT_EQ(prepare_profile(input, parameters, ApMode::Daily, profile), Status::Ok);
+  }
+  parameters.beta[27 * parameters.rows] = -1.0;
+  EXPECT_EQ(prepare_profile(input, parameters, ApMode::Daily, profile), Status::NumericalError);
+  parameters.beta[27 * parameters.rows] = 1e-30;  // Distinct widths can round to coincident nodes.
+  EXPECT_EQ(prepare_profile(input, parameters, ApMode::Daily, profile), Status::NumericalError);
 }

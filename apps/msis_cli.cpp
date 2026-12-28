@@ -14,7 +14,7 @@
  * @brief Parse a point and print all eleven outputs in legacy field order.
  * @param argc Number of arguments including the program name.
  * @param argv Optional coefficient path followed by nine numeric drivers, or --help.
- * @return Zero for success or help, 1 for usage, 2 for loading or 3 for evaluation errors.
+ * @return Zero for success or help, 1 for usage, 2 for load, 3 for evaluation or 4 for output.
  */
 int main(int argc, char **argv) {
   constexpr auto usage =
@@ -24,7 +24,7 @@ int main(int argc, char **argv) {
   cli::Args args(argv + 1, argc - 1);
   if (args.size() == 1 && std::string_view(args.front()) == "--help") {
     std::cout << usage;
-    return 0;
+    return cli::finish_output();
   }
   const auto path = cli::parm_path(args);
   msis21::Input in;
@@ -49,4 +49,5 @@ int main(int argc, char **argv) {
             << " n2=" << out.n2 << " o2=" << out.o2 << " ar=" << out.ar << " rho=" << out.rho
             << " h=" << out.h << " n=" << out.n << " oa=" << out.o_anom << " no=" << out.no
             << " t=" << out.t << '\n';
+  return cli::finish_output();
 }

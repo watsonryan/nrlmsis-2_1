@@ -30,7 +30,7 @@ gtest_discover_tests(msis21_tests DISCOVERY_MODE PRE_TEST)
 if(MSIS21_BUILD_VALIDATION)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   add_test(NAME msis21.comparator COMMAND "${Python3_EXECUTABLE}" -B
-           "${PROJECT_SOURCE_DIR}/validation/test_compare.py")
+           "${PROJECT_SOURCE_DIR}/validation/test_compare.py" --cpp "$<TARGET_FILE:msis21_compare>")
 endif()
 
 set(data "${PROJECT_SOURCE_DIR}/data")
@@ -54,7 +54,8 @@ if(MSIS21_BUILD_CLI)
   endif()
   add_test(NAME msis21.cli COMMAND ${CMAKE_COMMAND}
     "-DCLI=$<TARGET_FILE:msis21_cli>" "-DPROFILE=$<TARGET_FILE:msis21_profile_cli>"
-    "-DBENCHMARK=${benchmark}" "-DDATA=${data}" -P "${CMAKE_CURRENT_SOURCE_DIR}/integration/cli_checks.cmake")
+    "-DSAMPLE=$<TARGET_FILE:msis21_sample>" "-DBENCHMARK=${benchmark}" "-DDATA=${data}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/integration/cli_checks.cmake")
   add_test(NAME msis21.sample COMMAND msis21_sample "${data}/msis21.parm")
 endif()
 

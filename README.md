@@ -44,7 +44,7 @@ The complete [example](examples/sample.cpp) is also compiled and run by the down
  * @brief Evaluate the day 178 reference query at a geodetic height of 400 km.
  * @param argc Number of arguments including the program name.
  * @param argv The program name and the path to msis21.parm.
- * @return Zero on success, 1 for usage, 2 for a load failure or 3 for an evaluation failure.
+ * @return Zero on success, 1 for usage, 2 for loading, 3 for evaluation or 4 for output errors.
  */
 int main(int argc, char **argv) {
   if (argc != 2) {
@@ -74,6 +74,11 @@ int main(int argc, char **argv) {
   }
   std::cout << std::setprecision(12) << sample->mass_density_kg_m3() << " kg/m^3\n"
             << sample->temperature_k() << " K\n";
+
+  if (!std::cout.flush()) {
+    std::cerr << "Failed to write sample\n";
+    return 4;
+  }
 }
 ```
 
@@ -107,7 +112,7 @@ Alternatively use `add_subdirectory(path/to/nrlmsis-2_1)` and the same link targ
 
 ## Command-line tools
 
-Both tools accept `--parm path` before positional arguments. The default is `data/msis21.parm` relative to the working directory. Check the exit code before consuming stdout. Invalid arguments, failed loading and failed calculations write to stderr and return 1, 2 and 3 respectively.
+Both tools accept `--parm path` before positional arguments. The default is `data/msis21.parm` relative to the working directory. Check the exit code before consuming stdout. Invalid arguments, failed loading and failed calculations write to stderr and return 1, 2 and 3 respectively. Output errors return 4.
 
 ```sh
 # YYDDD, UT seconds, km, latitude, east longitude, legacy local hour, mean F10.7, previous F10.7, daily Ap
@@ -127,6 +132,7 @@ python3 examples/plot_msis_profile.py --cli build/quick/msis21_profile_cli \
 
 ## Further reading
 
+- [State machines, failure traces and regression tests](docs/STATE_MACHINES.md)
 - [Generate the Doxygen reference](CONTRIBUTING.md#documentation) or read the [API guide](docs/guide.dox).
 - [Migrate existing C++ callers](docs/MIGRATION.md) and [check the Astroforces weather mapping](docs/ASTROFORCES.md).
 - [Build and test a change](CONTRIBUTING.md), [reproduce Fortran comparisons](docs/NUMERICS.md) or [measure performance](docs/PERFORMANCE.md).

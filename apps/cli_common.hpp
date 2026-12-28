@@ -102,4 +102,16 @@ inline std::optional<msis21::Model> load(const char *path, msis21::Options optio
   return model;
 }
 
+/**
+ * @brief Flush stdout before reporting success to a caller that consumes the result.
+ * @return Zero on success or 4 if a write or the final flush failed.
+ */
+inline int finish_output() {
+  if (std::cout.flush()) {
+    return 0;
+  }
+  std::cerr << "Failed to write standard output.\n";
+  return 4;
+}
+
 } // namespace cli

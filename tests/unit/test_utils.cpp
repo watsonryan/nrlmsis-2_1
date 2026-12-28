@@ -55,3 +55,22 @@ TEST(Utils, BsplineProducesNonNegativeBasis) {
   EXPECT_GT(sum, 0.8);
   EXPECT_LT(sum, 1.2);
 }
+
+/** @brief No recurrence may consume orders above the caller's populated eta table. */
+TEST(Utils, SplineStopsAtRequestedOrder) {
+  using namespace msis21::detail;
+  constexpr std::array nodes{0., 1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11.};
+  EtaTable eta{};
+  for (int order = 2; order <= 6; ++order) {
+    for (auto& row : eta)
+      row[order] = 1.0 / (order - 1);
+    const auto weights = bspline(5.5, nodes, 11, order, eta);
+    double sum = 0;
+    for (int rel = -5; rel <= 0; ++rel) {
+      sum += weights.value(rel, order);
+      for (int extra = order + 1; extra <= 6; ++extra)
+        EXPECT_EQ(weights.value(rel, extra), 0.0);
+    }
+    EXPECT_NEAR(sum, 1.0, 1e-14);
+  }
+}

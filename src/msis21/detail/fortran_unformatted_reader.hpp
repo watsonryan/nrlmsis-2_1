@@ -20,6 +20,9 @@ namespace msis21::detail {
 /**
  * @brief Read length-delimited sequential records. The raw msis21.parm table uses
  *   load_parameters() instead.
+ *
+ * Framing failures leave the stream failed. Reopen the file to start over.
+ * A typed size mismatch consumes a complete frame and permits the next read.
  */
 class FortranUnformattedReader {
  public:
@@ -39,7 +42,8 @@ class FortranUnformattedReader {
    * @param path File containing Fortran sequential records.
    * @param marker_size Width of both length markers around each payload.
    * @param byte_order Byte order used when writing the file.
-   * @throws std::runtime_error If the file cannot be opened.
+   * @throws std::invalid_argument For an unknown marker width or byte order.
+   * @throws std::runtime_error If the path contains an embedded null or cannot be opened.
    */
   explicit FortranUnformattedReader(std::filesystem::path path,
                                     MarkerSize marker_size = MarkerSize::Bits32,
@@ -95,8 +99,11 @@ class FortranUnformattedReader {
   [[nodiscard]] std::vector<T> read_array(std::size_t count) {
     static_assert(std::is_trivially_copyable_v<T>);
     const auto record = read_record();
-    if (record.size() != sizeof(T) * count) {
+    if (record.size() % sizeof(T) != 0 || record.size() / sizeof(T) != count) {
       throw std::runtime_error("record size mismatch");
+    }
+    if (record.empty()) {
+      return {};
     }
     std::vector<T> values(count);
     std::memcpy(values.data(), record.data(), record.size());

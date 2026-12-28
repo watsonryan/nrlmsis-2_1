@@ -2,6 +2,7 @@
  * @file utils.cpp
  * @brief Evaluate height and integration formulas from msis_utils.F90.
  * @note Modified 2026-12-25 to make invalid spline arguments nonthrowing.
+ * @note Modified 2026-12-27 to stop the recurrence at the requested spline order.
  * @author Watson
  */
 
@@ -117,6 +118,10 @@ BsplineResult bspline(double x, std::span<const double> nodes, int nd, int kmax,
     result.set(0, 2, 0.0);
   }
 
+  if (kmax == 2) {
+    return result;
+  }
+
   w[4] = (x - nodes[i]) * eta[i][3];
   if (i != 0) {
     w[3] = (x - nodes[i - 1]) * eta[i - 1][3];
@@ -129,6 +134,10 @@ BsplineResult bspline(double x, std::span<const double> nodes, int nd, int kmax,
   }
   if ((i - 2) >= 0) {
     result.set(-2, 3, (1.0 - w[3]) * result.value(-1, 2));
+  }
+
+  if (kmax == 3) {
+    return result;
   }
 
   for (int l = 0; l >= -2; --l) {
@@ -148,6 +157,10 @@ BsplineResult bspline(double x, std::span<const double> nodes, int nd, int kmax,
   }
   if ((i - 3) >= 0) {
     result.set(-3, 4, (1.0 - w[2]) * result.value(-2, 3));
+  }
+
+  if (kmax == 4) {
+    return result;
   }
 
   for (int l = 0; l >= -3; --l) {

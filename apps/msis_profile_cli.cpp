@@ -38,7 +38,7 @@ void write_oxygen(std::ostream &out, std::optional<double> number_per_m3) {
  * @brief Prepare a fixed-weather profile and emit only a complete sweep.
  * @param argc Number of arguments including the program name.
  * @param argv Optional --parm path and start, end and positive step in km, or --help.
- * @return Zero for success or help, 1 for usage, 2 for loading or 3 for evaluation errors.
+ * @return Zero for success or help, 1 for usage, 2 for load, 3 for evaluation or 4 for output.
  */
 int main(int argc, char **argv) {
   constexpr auto usage =
@@ -47,7 +47,7 @@ int main(int argc, char **argv) {
   cli::Args args(argv + 1, argc - 1);
   if (args.size() == 1 && std::string_view(args.front()) == "--help") {
     std::cout << usage;
-    return 0;
+    return cli::finish_output();
   }
   const auto path = cli::parm_path(args);
   double start = 2000.0;
@@ -64,8 +64,9 @@ int main(int argc, char **argv) {
   }
   // Compute each point by index. Allow endpoint rounding for decimal steps.
   constexpr int max_rows = 100000;
-  const double tolerance =
-      4 * std::numeric_limits<double>::epsilon() * std::max({1.0, std::abs(start), std::abs(end)});
+  // Only the nearest step can round to the endpoint, even for adjacent doubles.
+  const double scale = std::max(std::abs(start), std::abs(end));
+  const double tolerance = std::min(step / 2, 4 * std::numeric_limits<double>::epsilon() * scale);
   if (start > end && ((start - end) / step >= max_rows || start - step == start)) {
     std::cerr << "The step must advance the altitude and produce at most " << max_rows
               << " rows.\n";
@@ -88,10 +89,10 @@ int main(int argc, char **argv) {
   rows << "# alt_km rho_g_cm3 o_g_cm3 ao_g_cm3 status\n";
   for (int i = 0;; ++i) {
     const double z = std::fma(-step, i, start);
-    if (z < end - tolerance) {
+    const double altitude = i > 0 && std::abs(z - end) < tolerance ? end : z;
+    if (altitude < end) {
       break;
     }
-    const double altitude = std::max(z, end);
     if (i == max_rows || (i > 0 && altitude >= previous)) {
       std::cerr << "Reduce the row count or increase the step to produce distinct altitudes.\n";
       return 1;
@@ -115,4 +116,5 @@ int main(int argc, char **argv) {
     }
   }
   std::cout << rows.view();
+  return cli::finish_output();
 }

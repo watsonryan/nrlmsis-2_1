@@ -38,6 +38,20 @@ TEST(ParmReader, RejectsInvalidSwitchSettings) {
   EXPECT_EQ(msis21::detail::load_parameters(path, params, options), msis21::Status::InvalidOptions);
 }
 
+/** @brief Do not publish a different file when the OS would truncate the requested name. */
+TEST(ParmReader, RejectsEmbeddedNullAndAllowsRetry) {
+  using msis21::Status;
+  using msis21::detail::load_parameters;
+  msis21::detail::Parameters params;
+  const auto path = msis21_data_path("msis21.parm");
+  auto invalid = path.native();
+  invalid.push_back(0);
+  invalid += std::filesystem::path(".other").native();
+  EXPECT_EQ(load_parameters(invalid, params), Status::ParmFileReadError);
+  EXPECT_TRUE(params.beta.empty());
+  EXPECT_EQ(load_parameters(path, params), Status::Ok);
+}
+
 /** @brief Keep a valid coefficient set intact when a replacement fails validation. */
 TEST(ParmReader, RejectsBadFilesWithoutPublishingPartialData) {
   namespace fs = std::filesystem;

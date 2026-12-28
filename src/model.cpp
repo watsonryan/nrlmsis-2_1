@@ -25,7 +25,7 @@ struct Request {
 /**
  * @brief Project a typed query onto the compatibility fields in NRL order.
  * @param q Typed input with an unprefixed day of year.
- * @return A request with an explicit Ap mode or Status::InvalidInput for a bad date.
+ * @return A request with an explicit Ap mode or Status::InvalidInput for a bad date or lost mode.
  */
 std::expected<Request, Status> translate(const Query &q) noexcept {
   // Do not let a YYDDD value accidentally pass as a typed day of year.
@@ -43,6 +43,9 @@ std::expected<Request, Status> translate(const Query &q) noexcept {
     in.ap = daily->value;
     return Request{in, detail::ApMode::Daily};
   }
+  // A throwing emplace can destroy the old alternative without installing a new one.
+  if (q.geomagnetic.valueless_by_exception())
+    return std::unexpected(Status::InvalidInput);
   const auto &h = std::get<ApHistory>(q.geomagnetic);
   in.ap = h.daily;
   in.ap_history = {h.daily,
@@ -74,8 +77,6 @@ Model Model::load_from_file(const std::filesystem::path &path, Options options) 
 }
 
 Status Model::initialization_status() const noexcept {
-  if (init_status_ == Status::Ok && !parameters_)
-    return Status::NotInitialized;
   return init_status_;
 }
 
@@ -122,8 +123,6 @@ std::expected<Sample, Status> Profile::evaluate(double altitude_km) const noexce
 
 std::expected<void, BatchError> Model::evaluate_queries(std::span<const Query> in,
                                                         std::span<Sample> out) const noexcept {
-  if (const auto status = initialization_status(); status != Status::Ok)
-    return std::unexpected(BatchError{status, std::nullopt});
   if (in.size() != out.size())
     return std::unexpected(BatchError{Status::InvalidInput, std::nullopt});
   for (std::size_t i = 0; i < in.size(); ++i) {

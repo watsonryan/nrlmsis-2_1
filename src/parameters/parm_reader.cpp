@@ -3,6 +3,7 @@
  * @brief Validate and load the column-major NRLMSIS 2.1 coefficient array.
  * @note Modified 2026-12-25 to validate representation, content and options
  *       before publishing the coefficient set.
+ * @note Modified 2026-12-27 to reject paths truncated by native file APIs.
  * @author Watson
  */
 
@@ -54,6 +55,10 @@ Status load_parameters(const std::filesystem::path& parm_path, Parameters& out,
   Parameters candidate;
   if (const auto status = prepare_switches(options, candidate.switches); status != Status::Ok) {
     return status;
+  }
+
+  if (parm_path.native().contains(std::filesystem::path::value_type{})) {
+    return Status::ParmFileReadError;
   }
 
   std::error_code ec;

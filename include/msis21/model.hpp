@@ -26,8 +26,8 @@ namespace msis21 {
 
 /** @brief Legacy result with a status and CGS output. */
 struct Result {
-  /** @brief Outcome of the legacy call. */
-  Status status{Status::Ok};
+  /** @brief Outcome of the legacy call, or NotInitialized before evaluation. */
+  Status status{Status::NotInitialized};
   /** @brief Valid atmospheric values only when status is Status::Ok. */
   Output out{};
 };
@@ -69,6 +69,34 @@ private:
  */
 class Model {
 public:
+  /** @brief Share the immutable snapshot or copy the load error. */
+  Model(const Model &) = default;
+  /**
+   * @brief Replace this handle with a copy of another handle.
+   * @param other Source handle.
+   * @return This handle.
+   */
+  Model &operator=(const Model &other) = default;
+  /**
+   * @brief Transfer the snapshot or load error, leaving the source uninitialized.
+   * @param other Source handle.
+   */
+  Model(Model &&other) noexcept
+      : init_status_(std::exchange(other.init_status_, Status::NotInitialized)),
+        parameters_(std::move(other.parameters_)) {}
+  /**
+   * @brief Transfer the snapshot or load error, leaving a distinct source uninitialized.
+   * @param other Source handle.
+   * @return This handle.
+   */
+  Model &operator=(Model &&other) noexcept {
+    if (this != &other) {
+      init_status_ = std::exchange(other.init_status_, Status::NotInitialized);
+      parameters_ = std::move(other.parameters_);
+    }
+    return *this;
+  }
+
   /**
    * @brief Read and validate all coefficients and prepare the switch masks.
    * @param path Path to the original NRLMSIS 2.1 binary coefficient file.
@@ -97,7 +125,8 @@ public:
    * @brief Evaluate typed points in input order, stopping at the first failure.
    *
    * Both spans may be empty. A size or initialization error leaves all
-   * outputs untouched. For a failing row only earlier rows have been written.
+   * outputs untouched. A throwing input conversion returns InvalidInput
+   * without a row index. For a failing row only earlier rows have been written.
    * @tparam Queries Range convertible to a span of constant Query objects.
    * @param in Non-overlapping input range.
    * @param[out] out Caller storage with exactly one slot for each query.
@@ -107,7 +136,18 @@ public:
     requires std::convertible_to<const Queries &, std::span<const Query>>
   [[nodiscard]] std::expected<void, BatchError>
   evaluate_batch(const Queries &in, std::span<Sample> out) const noexcept {
+    if (const auto status = initialization_status(); status != Status::Ok)
+      return std::unexpected(BatchError{status, std::nullopt});
+#ifdef __cpp_exceptions
+    try {
+      return evaluate_queries(in, out);
+    } catch (...) {
+      // Only the caller's conversion to span can throw. Evaluation is noexcept.
+      return std::unexpected(BatchError{Status::InvalidInput, std::nullopt});
+    }
+#else
     return evaluate_queries(in, out);
+#endif
   }
 
   /**
@@ -172,14 +212,14 @@ private:
    */
   [[nodiscard]] std::expected<Sample, Status> evaluate_query(const Query &query) const noexcept;
   /**
-   * @brief Implement typed batch evaluation after conversion to spans.
+   * @brief Evaluate a batch after checking initialization and converting the input.
    * @param in Input points in evaluation order.
    * @param[out] out Caller-owned storage for successful samples.
    * @return Success or the first batch failure.
    */
   [[nodiscard]] std::expected<void, BatchError>
   evaluate_queries(std::span<const Query> in, std::span<Sample> out) const noexcept;
-  /** @brief Recorded load outcome, independent of moves of the shared state. */
+  /** @brief Load outcome, reset to NotInitialized when transferring the handle. */
   Status init_status_;
   /** @brief Coefficient snapshot shared by model copies. */
   std::shared_ptr<const detail::Parameters> parameters_;

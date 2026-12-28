@@ -61,8 +61,7 @@ struct BsplineResult {
  * @param x Sampling height in the same units as the knots.
  * @param nodes Strictly increasing knot heights.
  * @param nd Zero-based index of the last knot.
- * @param kmax Requested order in the range 2 through 6. Order 5 skips the sixth-order
- *   recurrence.
+ * @param kmax Highest requested order in the range 2 through 6. Higher orders stay zero.
  * @param eta Reciprocal spans for the supplied knot vector and required orders.
  * @return Local weights and the interval index. Invalid dimensions give zero weights and index
  *   −1.

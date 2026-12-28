@@ -23,4 +23,5 @@ cp "$source_dir/msis21.parm" "$work/"
 cmake -S "$root" -B "$work/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DMSIS21_STRICT_PARITY_CPP=ON -DMSIS21_BUILD_VALIDATION=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 cmake --build "$work/build" --target msis21_compare --parallel 4
+python3 -B "$root/validation/test_compare.py" --cpp "$work/build/msis21_compare" --fortran "$work/reference"
 python3 -B "$root/validation/compare.py" "$work" "$source_dir" "${2:-$root/build/parity.json}" "${@:3}"

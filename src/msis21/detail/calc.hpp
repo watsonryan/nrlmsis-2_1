@@ -19,7 +19,7 @@ namespace msis21::detail {
 /** @brief Outcome of sampling a single height in the legacy output convention. */
 struct CalcResult {
   /** @brief Success or the first input, domain or numerical error. */
-  Status status{Status::Ok};
+  Status status{Status::NotInitialized};
   /** @brief Densities in legacy CGS units and temperature in kelvin, valid only on success. */
   Output out{};
 };

@@ -6,6 +6,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 
 #include "msis21/detail/parm_reader.hpp"
 #include "msis21/detail/tfn.hpp"
@@ -103,12 +104,12 @@ struct DnParm {
  * @param swg Enabled coefficient terms for the chosen model configuration.
  * @param parameters NRLMSIS coefficient table in column-major order.
  * @param tpro Temperature and integration constants for the same atmosphere.
- * @return Species profile ready for repeated sampling at different heights.
+ * @return Species profile or an empty optional for an invalid fit or species ID.
  */
-[[nodiscard]] DnParm dfnparm(int ispec,
-                             const std::array<double, kMaxBasisFunctions>& gf,
-                             const std::array<bool, kMaxBasisFunctions>& swg,
-                             const Parameters& parameters,
-                             const TnParm& tpro);
+[[nodiscard]] std::optional<DnParm> dfnparm(int ispec,
+                                            const std::array<double, kMaxBasisFunctions>& gf,
+                                            const std::array<bool, kMaxBasisFunctions>& swg,
+                                            const Parameters& parameters,
+                                            const TnParm& tpro);
 
 }  // namespace msis21::detail

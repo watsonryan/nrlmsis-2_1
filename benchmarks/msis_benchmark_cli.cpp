@@ -229,7 +229,7 @@ int main(int argc, char **argv) try {
   cli::Args args(argv + 1, argc - 1);
   if (args.size() == 1 && std::string_view(args.front()) == "--help") {
     std::cout << usage;
-    return 0;
+    return cli::finish_output();
   }
   const char *parm = cli::parm_path(args);
   const char *fixture = cli::take_path(args, "--inputs", "data/msis2.1_test_in.txt");
@@ -310,6 +310,7 @@ int main(int argc, char **argv) try {
     }
   });
   std::cout << report.view();
+  return cli::finish_output();
 } catch (const std::exception &ex) {
   std::cerr << ex.what() << '\n';
   return 3;
